@@ -826,6 +826,12 @@ The legacy `isekai:` prefix is accepted as a deprecated alias.
 | `isekai_api:or` | `any` (list) |
 | `isekai_api:not` | `inner` (predicate) |
 
+For `content_overrides.feature_predicates`, the predicate runs at the feature's **final
+placement position** — after all of the placed feature's own modifiers (heightmap, spread,
+filters) have resolved it. A `y_in_range` therefore tests the resolved surface height, so a
+predicate can cut trees or other decorations above a Y line. (`structure_predicates` and
+`default_structure_predicate` are evaluated at their own generation-point positions.)
+
 `near_biome` is enforced at structure-placement time only. Inside a placed feature,
 `isekai_api:spatial_predicate` cannot read a biome source, so `near_biome` lets every position
 through there — it always passes. To filter feature placement by biome, use
@@ -1137,6 +1143,8 @@ membership alone makes it decodable and evaluable.
     "fog_far_distance":  <float>   // fog gradient end, in blocks
   },
   "content_overrides": {                                                  // optional
+    // feature_predicates are evaluated at each feature's FINAL placement position (after
+    // its heightmap/spread/filter modifiers), so y_in_range sees the resolved surface Y.
     "feature_predicates": { "<placed_feature key>": <SpatialPredicate>, … },
     "structure_spawn_overrides": [ … ],
     "block_overrides": {

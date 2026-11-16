@@ -4,6 +4,14 @@ All notable changes to Isekai API follow this file. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Compatibility policy — how datapack
 and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
+## [3.0.1] — 2026-11-17
+
+### Fixed
+
+- `content_overrides.feature_predicates` now check each feature's final placement position, so
+  `y_in_range` can limit features such as trees to a height band instead of always seeing the
+  world bottom.
+
 ## [3.0.0] — 2026-11-16
 
 ### Breaking changes

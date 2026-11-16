@@ -337,10 +337,16 @@ public final class DimensionFeatureScope {
     }
 
     /**
-     * Return {@code original} with a dimension guard — and optionally {@code predicate} —
-     * prepended, so the copy places only in {@code dimension} and only where the predicate
-     * holds. The copy is a distinct {@link PlacedFeature} instance; it must also be added to
-     * the biome's generation settings, or {@code minecraft:biome} would reject it.
+     * Return {@code original} with a dimension guard prepended and, when supplied,
+     * {@code predicate} appended after every original placement modifier. The guard stays at
+     * the front so the copy places only in {@code dimension}; the predicate runs last, at the
+     * feature's final placement position, so Y-based rules such as
+     * {@link SpatialPredicate.YInRange} see the resolved surface height rather than the
+     * chunk-origin position decoration starts from. Appending after the originals is what makes
+     * {@code content_overrides.feature_predicates} able to filter by height.
+     *
+     * <p>The copy is a distinct {@link PlacedFeature} instance; it must also be added to the
+     * biome's generation settings, or {@code minecraft:biome} would reject it.
      *
      * <p><b>Do not give {@link DimensionGuardPlacementModifier} value equality.</b>
      * {@link PlacedFeature} is a record, so two copies are {@code equals} exactly when their
@@ -355,8 +361,8 @@ public final class DimensionFeatureScope {
                                          SpatialPredicate predicate) {
         List<PlacementModifier> mods = new ArrayList<>(original.placement().size() + 2);
         mods.add(new DimensionGuardPlacementModifier(dimension));
-        if (predicate != null) mods.add(new SpatialPredicatePlacementModifier(predicate));
         mods.addAll(original.placement());
+        if (predicate != null) mods.add(new SpatialPredicatePlacementModifier(predicate));
         return new PlacedFeature(original.feature(), List.copyOf(mods));
     }
 
