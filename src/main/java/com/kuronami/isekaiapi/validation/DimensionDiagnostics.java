@@ -5,8 +5,10 @@ import com.kuronami.isekaiapi.api.query.DimensionProfile;
 import com.kuronami.isekaiapi.api.query.VerticalRange;
 import com.kuronami.isekaiapi.api.remap.LayeredDescriptor;
 import com.kuronami.isekaiapi.api.remap.RemapStrategy;
+import com.kuronami.isekaiapi.api.remap.Scope;
 import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
 import com.kuronami.isekaiapi.impl.IsekaiInternal;
+import com.kuronami.isekaiapi.impl.IsekaiRemapImpl;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +20,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 
@@ -43,6 +46,11 @@ import org.jetbrains.annotations.ApiStatus;
  *   <li>a biome tag in {@code applies_to} does not exist or resolves to no biome (WARN)</li>
  *   <li>placed features whose anchors cannot be represented in this dimension (INFO; they
  *       are skipped rather than projected against the overworld envelope)</li>
+ *   <li>the {@code LevelStem} registry holds a number of dimensions other than vanilla's 3
+ *       (WARN — vanilla then flags the whole world as experimental)</li>
+ *   <li>more than one declaration applies to this dimension type, so one silently loses: a
+ *       layered stack shadows a single-layer descriptor, two single-layer descriptors, or two
+ *       layered stacks (WARN)</li>
  *   <li>the start point is buried, has no footing within 32 blocks, or stands in lava
  *       (ERROR); it is under water (WARN); the dimension has no loaded level, or its (0,0)
  *       chunk is not loaded (SKIP, INFO); a generated but unloaded chunk counts as not loaded. A skip never samples the column: height and
@@ -97,6 +105,8 @@ public final class DimensionDiagnostics {
             return new Report(dimension, Optional.empty(), issues);
         }
 
+        checkLevelStemCount(server, issues);
+
         List<WorldshapeDescriptor> descriptors = descriptorsFor(dimension);
         if (descriptors.isEmpty()) {
             issues.add(new Issue(Severity.INFO,
@@ -104,6 +114,7 @@ public final class DimensionDiagnostics {
             return new Report(dimension, Optional.of(profile), issues);
         }
 
+        checkDeclarationConflicts(profile, issues);
         checkSpawnSafety(server, dimension, issues);
 
         for (WorldshapeDescriptor descriptor : descriptors) {
@@ -120,6 +131,83 @@ public final class DimensionDiagnostics {
             return layers.stream().map(LayeredDescriptor::descriptor).toList();
         }
         return Isekai.remap().getActiveDescriptor(dimension).map(List::of).orElse(List.of());
+    }
+
+    /**
+     * Vanilla decides the world's lifecycle from the whole {@code LEVEL_STEM} registry: exactly
+     * three entries is {@code stable()}, anything else is {@code experimental()}
+     * ({@code WorldDimensions#bake}). A world that only adds a dimension still gets the
+     * experimental-settings warning on creation and on the first open after confirmation.
+     * Isekai cannot suppress that without also hiding real experimental datapacks, so it says so
+     * here instead.
+     */
+    private static void checkLevelStemCount(MinecraftServer server, List<Issue> issues) {
+        issues.addAll(levelStemCountIssues(
+                server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).size()));
+    }
+
+    /** Pure form of the count check, so the message and threshold are unit-testable. */
+    static List<Issue> levelStemCountIssues(int dimensionCount) {
+        if (dimensionCount == 3) return List.of();
+        return List.of(new Issue(Severity.WARN,
+                "this world has " + dimensionCount + " dimension(s) in the LevelStem registry, not"
+                + " vanilla's 3 — vanilla marks the whole world experimental, so the first"
+                + " open shows an experimental-settings warning; confirming it once is the"
+                + " only way to continue"));
+    }
+
+    /**
+     * Warns when one world type would receive two declarations, because the loser is silent:
+     * layered stacks take precedence over a single-layer descriptor, and within one kind the
+     * restricted-then-priority rule picks one. Scopes with different dimension types are the
+     * intended coexistence and never warned about.
+     */
+    private static void checkDeclarationConflicts(DimensionProfile profile, List<Issue> issues) {
+        if (!(Isekai.remap() instanceof IsekaiRemapImpl remap)) return;
+        ResourceKey<Level> dimension = profile.dimension();
+        issues.addAll(declarationConflictIssues(dimension,
+                remap.singleLayerScopes(dimension),
+                remap.layeredScopes(dimension),
+                profile.dimensionType()));
+    }
+
+    /** Pure form of the conflict check, so the rules are unit-testable without a server. */
+    static List<Issue> declarationConflictIssues(ResourceKey<Level> dimension,
+                                                 List<Scope> single,
+                                                 List<Scope> layered,
+                                                 ResourceKey<DimensionType> levelType) {
+        if (single.isEmpty() && layered.isEmpty()) return List.of();
+        List<Issue> issues = new ArrayList<>();
+        long singleApplicable = applicableCount(single, levelType);
+        long layeredApplicable = applicableCount(layered, levelType);
+
+        if (singleApplicable > 0 && layeredApplicable > 0) {
+            issues.add(new Issue(Severity.WARN,
+                    dimension.location() + " has both a layered_worldshape and a worldshape that"
+                    + " apply to this dimension type; the layered stack takes precedence and the"
+                    + " single-layer declaration is ignored while its layers cover the position"));
+        }
+        if (singleApplicable > 1) {
+            issues.add(new Issue(Severity.WARN,
+                    dimension.location() + " has " + singleApplicable + " worldshape"
+                    + " declaration(s) that apply to this dimension type; the restricted, then"
+                    + " higher-priority one wins silently (give each its own"
+                    + " required_dimension_types, or remove one)"));
+        }
+        if (layeredApplicable > 1) {
+            issues.add(new Issue(Severity.WARN,
+                    dimension.location() + " has " + layeredApplicable + " layered_worldshape"
+                    + " stack(s) that apply to this dimension type; the restricted, then"
+                    + " higher-priority one wins silently (give each its own"
+                    + " required_dimension_types, or remove one)"));
+        }
+        return issues;
+    }
+
+    private static long applicableCount(List<Scope> scopes, ResourceKey<DimensionType> levelType) {
+        return scopes.stream()
+                .filter(scope -> scope.isUnrestricted() || scope.accepts(levelType))
+                .count();
     }
 
     /**

@@ -4,15 +4,20 @@ import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.query.DimensionProfile;
 import com.kuronami.isekaiapi.api.remap.IsekaiRemap;
 import com.kuronami.isekaiapi.api.remap.LayeredDescriptor;
+import com.kuronami.isekaiapi.api.remap.Scope;
 import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,8 +31,15 @@ import org.jetbrains.annotations.ApiStatus;
  * descriptors are keyed by {@link com.kuronami.isekaiapi.api.remap.Scope} within a dimension
  * and the active one is chosen from the level's actual dimension type at read time.
  *
- * <p>Declarations with the same scope keep the pre-3.0.0 tie rule (higher {@link
- * WorldshapeDescriptor#priority()} wins, equal or higher replaces). Declarations with different
+ * <p>Layered declarations follow the same model: {@code multiLayer} is nested by dimension key
+ * and {@link Scope}, so a {@code sky_world:sky} stack and a {@code frozen_world:frozen} stack
+ * for {@code minecraft:overworld} coexist. {@link #getActiveLayers(ResourceKey)} chooses one
+ * whole stack with the single-layer rule (restricted over unrestricted, then priority) and never
+ * filters individual layers, so a stack's seams always stay intact.
+ *
+ * <p>Same-scope single-layer declarations keep the pre-3.0.0 tie rule (higher {@link
+ * WorldshapeDescriptor#priority()} wins, equal or higher replaces); a layered declaration
+ * replaces that scope's stack because one file is always one stack. Declarations with different
  * scopes coexist; {@link #getActiveDescriptor(ResourceKey)} returns the one whose scope accepts
  * the level's dimension type, preferring a restricted descriptor over an unrestricted one and,
  * among equals, the higher priority.
@@ -46,7 +58,12 @@ import org.jetbrains.annotations.ApiStatus;
 public final class IsekaiRemapImpl implements IsekaiRemap {
 
     private final Map<ResourceKey<Level>, List<WorldshapeDescriptor>> singleLayer = new ConcurrentHashMap<>();
-    private final Map<ResourceKey<Level>, List<LayeredDescriptor>> multiLayer = new ConcurrentHashMap<>();
+    /**
+     * Layered stacks nested by dimension then scope. The inner map is an unmodifiable
+     * insertion-ordered copy, so equal priorities keep declaration order when a stack is chosen.
+     */
+    private final Map<ResourceKey<Level>, Map<Scope, List<LayeredDescriptor>>> multiLayer =
+            new ConcurrentHashMap<>();
 
     /**
      * Guards every mutator together with the rebuild of {@link #declaredDimensions}, so a
@@ -94,12 +111,37 @@ public final class IsekaiRemapImpl implements IsekaiRemap {
     @Override
     public void declareLayeredWorldshape(ResourceKey<Level> dimension,
                                           List<LayeredDescriptor> layers) {
+        Objects.requireNonNull(dimension, "dimension");
+        if (layers == null || layers.isEmpty()) {
+            throw new IllegalArgumentException("layered_worldshape: layers must not be empty");
+        }
+        // The stack's scope is the file's dimension plus the head layer's required types. Layers
+        // in one stack describe one world, so a differing scope is a malformed file; keep the
+        // head's restriction rather than dropping individual layers and leaving seam holes.
+        Scope headScope = layers.get(0).descriptor().scope();
+        for (LayeredDescriptor layer : layers) {
+            if (!layer.descriptor().scope().equals(headScope)) {
+                IsekaiApi.LOGGER.warn(
+                        "[Isekai] declareLayeredWorldshape: dim={} layers declare differing scopes;"
+                        + " using the first ({}) for selection", dimension, headScope);
+                break;
+            }
+        }
+        Scope stackScope = new Scope(dimension, headScope.requiredDimensionTypes());
+        List<LayeredDescriptor> stack = List.copyOf(layers);
+
         synchronized (declaredLock) {
-            multiLayer.put(dimension, List.copyOf(layers));
+            multiLayer.compute(dimension, (k, existing) -> {
+                Map<Scope, List<LayeredDescriptor>> next = existing == null
+                        ? new LinkedHashMap<>()
+                        : new LinkedHashMap<>(existing);
+                next.put(stackScope, stack);
+                return Collections.unmodifiableMap(next);
+            });
             rebuildDeclaredDimensions();
         }
-        IsekaiApi.LOGGER.info("[Isekai] declareLayeredWorldshape: dim={}, layers={}",
-                dimension, layers.size());
+        IsekaiApi.LOGGER.info("[Isekai] declareLayeredWorldshape: dim={}, scope={}, layers={}",
+                dimension, stackScope.requiredDimensionTypes(), layers.size());
     }
 
     @Override
@@ -221,29 +263,72 @@ public final class IsekaiRemapImpl implements IsekaiRemap {
 
     @Override
     public List<LayeredDescriptor> getActiveLayers(ResourceKey<Level> dimension) {
-        List<LayeredDescriptor> layers = multiLayer.get(dimension);
-        if (layers == null || layers.isEmpty()) return List.of();
-        return layers.stream()
-                .filter(layer -> appliesToLevel(layer.descriptor()))
-                .toList();
+        return getActiveLayers(dimension, IsekaiRemapImpl::lookupDimensionType);
     }
 
     /**
-     * {@code true} when {@code descriptor} was written for the dimension type this level uses.
-     *
-     * <p>A selectable world type ships its own {@code LevelStem}, so {@code minecraft:overworld}
-     * can be a different world than vanilla's overworld. Descriptors that declare no
-     * {@code required_dimension_types} keep applying everywhere (pre-3.0.0 behaviour), and a
-     * dimension missing from the snapshot fails open rather than silently dropping the shape.
-     *
-     * <p>This per-descriptor predicate is used for layered declarations only. Single-layer
-     * selection uses {@link #selectForType(List, ResourceKey)} because it must also resolve
-     * ambiguity between two restricted declarations.
+     * Package-private seam for tests: {@code typeLookup} returns the level's dimension type, or
+     * {@code null} when it cannot be determined (no snapshot / no {@code LevelStem} entry).
      */
-    private static boolean appliesToLevel(WorldshapeDescriptor descriptor) {
-        if (descriptor == null || descriptor.scope().isUnrestricted()) return true;
-        ResourceKey<DimensionType> levelType = lookupDimensionType(descriptor.dimension());
-        return levelType == null || descriptor.scope().accepts(levelType);
+    List<LayeredDescriptor> getActiveLayers(
+            ResourceKey<Level> dimension,
+            Function<ResourceKey<Level>, ResourceKey<DimensionType>> typeLookup) {
+        Map<Scope, List<LayeredDescriptor>> stacks = multiLayer.get(dimension);
+        if (stacks == null || stacks.isEmpty()) return List.of();
+        return selectScopeForType(stacks, typeLookup.apply(dimension))
+                .map(stacks::get)
+                .orElse(List.of());
+    }
+
+    /**
+     * Pick the layered stack that governs a level of {@code levelType}. Same rules as
+     * {@link #selectForType(List, ResourceKey)}, applied to the stack's scope:
+     * <ol>
+     *   <li>A restricted stack whose scope accepts {@code levelType} beats an unrestricted one;
+     *       among equals the head layer's priority wins.</li>
+     *   <li>When the type is unknown, an unrestricted stack still applies. A lone restricted
+     *       stack also applies (fail-open, the pre-3.0.0 single-declaration behaviour).</li>
+     *   <li>When the type is unknown and two or more restricted stacks are declared, the choice
+     *       is ambiguous — return empty rather than applying the wrong world's stack.</li>
+     * </ol>
+     */
+    static Optional<Scope> selectScopeForType(Map<Scope, List<LayeredDescriptor>> stacks,
+                                              ResourceKey<DimensionType> levelType) {
+        List<Scope> matched = new ArrayList<>();
+        List<Scope> unknown = new ArrayList<>();
+        for (Scope scope : stacks.keySet()) {
+            if (scope.isUnrestricted()) {
+                matched.add(scope);
+            } else if (levelType == null) {
+                unknown.add(scope);
+            } else if (scope.accepts(levelType)) {
+                matched.add(scope);
+            }
+        }
+        if (!matched.isEmpty()) return Optional.of(bestScope(matched, stacks));
+        if (unknown.size() == 1) return Optional.of(unknown.get(0));
+        return Optional.empty();
+    }
+
+    /** Restricted beats unrestricted; otherwise the higher head-layer priority wins. Ties keep declaration order. */
+    private static Scope bestScope(Collection<Scope> scopes,
+                                   Map<Scope, List<LayeredDescriptor>> stacks) {
+        Scope best = null;
+        int bestPriority = Integer.MIN_VALUE;
+        boolean bestRestricted = false;
+        for (Scope scope : scopes) {
+            List<LayeredDescriptor> stack = stacks.get(scope);
+            int priority = stack.get(0).descriptor().priority();
+            boolean restricted = !scope.isUnrestricted();
+            if (best == null
+                    || (restricted && !bestRestricted)
+                    || (restricted == bestRestricted && priority > bestPriority)) {
+                best = scope;
+                bestPriority = priority;
+                bestRestricted = restricted;
+            }
+        }
+        return best;
     }
 
     @Override
@@ -284,6 +369,19 @@ public final class IsekaiRemapImpl implements IsekaiRemap {
         declaredDimensions = Set.copyOf(all);
     }
 
+    /** Scopes with a single-layer declaration for {@code dimension}, in declaration order. Diagnostics only. */
+    public List<Scope> singleLayerScopes(ResourceKey<Level> dimension) {
+        List<WorldshapeDescriptor> descriptors = singleLayer.get(dimension);
+        if (descriptors == null) return List.of();
+        return descriptors.stream().map(WorldshapeDescriptor::scope).toList();
+    }
+
+    /** Scopes of the layered stacks declared for {@code dimension}, in declaration order. Diagnostics only. */
+    public List<Scope> layeredScopes(ResourceKey<Level> dimension) {
+        Map<Scope, List<LayeredDescriptor>> stacks = multiLayer.get(dimension);
+        return stacks == null ? List.of() : List.copyOf(stacks.keySet());
+    }
+
     /**
      * Drop every declaration (single-layer and layered). Called at server stop via
      * {@link IsekaiInternal#clearDeclarations()} so Java-side declarations don't bleed into
@@ -292,7 +390,7 @@ public final class IsekaiRemapImpl implements IsekaiRemap {
      */
     public void clearAll() {
         int cleared = singleLayer.values().stream().mapToInt(List::size).sum()
-                + multiLayer.size();
+                + multiLayer.values().stream().mapToInt(Map::size).sum();
         synchronized (declaredLock) {
             singleLayer.clear();
             multiLayer.clear();
