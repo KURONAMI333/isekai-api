@@ -1,43 +1,36 @@
 {
   "//": "Path: data/<ns>/worldgen/biome/<name>.json — a new overworld-style biome.",
-  "//1": "Every field listed is REQUIRED — vanilla refuses to load a biome JSON missing any of them. Use this as the floor and edit only what you want to change.",
+  "//1": "has_precipitation / temperature / downfall and effects are REQUIRED — vanilla refuses to load a biome JSON missing any of them. Use this as the floor and edit only what you want to change.",
   "//2": "The 11 empty feature arrays correspond to GenerationStep.Decoration values (raw_generation, lakes, local_modifications, underground_structures, surface_structures, strongholds, underground_ores, underground_decoration, fluid_springs, vegetal_decoration, top_layer_modification). Add placed_feature ids to the right slot for your biome's content.",
-  "//3": "Colours are 24-bit RGB packed as a single int (calculate via R*65536+G*256+B). The values below match vanilla 'plains'.",
+  "//3": "Since 26.x the sky / fog / water-fog colours, ambient sounds and background music are biome attributes (the attributes map below), not effects fields; effects keeps water colour and the foliage/grass overrides. Colours are \"#rrggbb\" strings. The values below match vanilla 'plains' (sky #78a7ff, water #3f76e4); fog #c0d8ff and water fog #050533 keep the old template's picks.",
+  "//4": "Spawns live in the minecraft:gameplay/natural_mob_spawns attribute (empty here — add spawns_by_category entries per MobCategory and spawn_costs to change them). Ambient mood/loop/additions and background music are minecraft:audio/ambient_sounds / minecraft:audio/background_music attributes when you need them (see vanilla plains/desert).",
 
   "has_precipitation": true,
   "temperature": 0.8,
   "downfall": 0.4,
 
-  "effects": {
-    "fog_color":       12638463,
-    "water_color":     4159204,
-    "water_fog_color": 329011,
-    "sky_color":       7907327,
-    "mood_sound": {
-      "sound":              "minecraft:ambient.cave",
-      "tick_delay":         6000,
-      "block_search_extent": 8,
-      "offset":             2.0
+  "attributes": {
+    "minecraft:visual/sky_color": "#78a7ff",
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/water_fog_color": "#050533",
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {}
+      }
     }
   },
 
-  "carvers": {},
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+
+  "carvers": [],
 
   "features": [
     [], [], [], [], [],
     [], [], [], [], [],
     []
-  ],
-
-  "spawners": {
-    "monster":     [],
-    "creature":    [],
-    "ambient":     [],
-    "axolotls":    [],
-    "underground_water_creature": [],
-    "water_creature": [],
-    "water_ambient":  [],
-    "misc":        []
-  },
-  "spawn_costs": {}
+  ]
 }

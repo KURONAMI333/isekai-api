@@ -18,19 +18,18 @@ data/minecraft/worldgen/overworld_noise_overlay.txt     — manual overlay again
 ```jsonc
 {
   // ... keep everything else from vanilla overworld.json ...
-  "aquifers_enabled": false,                  // void below islands stays empty
-  "ore_veins_enabled": false,                 // optional — Isekai handles ore strategy
+  // (delete the "aquifers" object so the void below islands stays empty)
   "sea_level": -64,                           // push water way down so it doesn't intersect islands
-  "default_fluid": { "Name": "minecraft:air" }, // empty void instead of water-filled
+  "default_fluid": { "id": "minecraft:air" }, // empty void instead of water-filled
   "noise_router": {
     // ... most fields unchanged ...
     "final_density": {
       "type": "isekai_api:squeeze",
-      "argument": {
+      "input": {
         "type": "minecraft:interpolated",
-        "argument": {
+        "input": {
           "type": "minecraft:blend_density",
-          "argument": {
+          "input": {
             "type": "isekai_api:band_density",
             "active_min_y": 50,
             "active_max_y": 200,

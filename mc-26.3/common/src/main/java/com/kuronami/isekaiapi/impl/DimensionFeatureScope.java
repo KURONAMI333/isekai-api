@@ -66,10 +66,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code ChunkGenerator#applyBiomeDecoration}. A generator that overrides
  * {@code applyBiomeDecoration} wholesale never reaches that call, so the filter cannot see its
  * features. {@link #shouldDrop} therefore holds the same takeover set resolved to
- * {@link PlacedFeature} values, and {@code PlacedFeatureScopeMixin} vetoes those values at
- * {@code PlacedFeature#placeWithContext} — the last step every generator goes through. This
+ * {@link PlacedFeature} values, and {@code FeaturePlacerScopeMixin} vetoes those values at
+ * {@code FeaturePlacer}'s private {@code place} — the funnel both public entrances delegate
+ * to, so the last step every placed feature goes through. This
  * veto is <em>not</em> a replacement for the decoration filter: it cannot scope a feature the
- * generator never routes through {@code placeWithContext} manually, and it relies on value
+ * generator never routes through {@code FeaturePlacer}, and it relies on value
  * equality, so it is a final defense line, not the primary mechanism.
  *
  * <p><b>Known limits.</b> Biomes carry one feature list and one carver list, so both are
@@ -265,7 +266,7 @@ public final class DimensionFeatureScope {
      * ADD phase replaced it there.
      *
      * <p>This is the value-level twin of {@link #filter}, used by
-     * {@code PlacedFeatureScopeMixin} at {@code PlacedFeature#placeWithContext}. It matters only
+     * {@code FeaturePlacerScopeMixin} at {@code FeaturePlacer}'s private {@code place}. It matters only
      * for generators that override {@code ChunkGenerator#applyBiomeDecoration} and therefore
      * bypass the decoration redirect; for a normal generator the filter has already removed the
      * feature, so this is a no-op there. It is a final defense line, not a substitute for the

@@ -40,8 +40,8 @@ import org.jetbrains.annotations.ApiStatus;
  *       vegetation and ridges where the code says humidity and weirdness.</li>
  * </ul>
  *
- * <p><b>Nothing is generated.</b> {@link BiomeSource#getNoiseBiome} and
- * {@link Climate.Sampler#sample} are pure functions of the seed and the coordinate, so this is the
+ * <p><b>Nothing is generated.</b> {@code BiomeSource#getNoiseBiome} and
+ * {@code Climate.Sampler#sample} are pure functions of the seed and the coordinate, so this is the
  * same answer chunk generation would write, at one sample per 4 blocks and without touching the
  * chunk cache, the worldgen pipeline or the disk. That is what lets it run on a worker thread
  * ({@link BiomeSurveyRun}) while the server keeps ticking.

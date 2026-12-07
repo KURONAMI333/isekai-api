@@ -12,6 +12,10 @@ Reusable copy-paste starting points (not runnable packs) live in [`templates/`](
 
 [`4_wood/`](4_wood/) is a different kind of example: a complete one-species mod in one Java class
 plus one data pack, compiled with the library and exercised by the GameTest server.
+**In this 26.3 cell it is reference-only**: WoodSet and the GameTest suites are excluded
+from the build (see the main README), so the 4_wood pack is not compiled or decode-checked
+here — it belongs to the 1.21.1 cell. Everything else in `examples/` is swept by the
+`WorldgenJson263DecodeTest` unit test.
 
 ---
 
@@ -35,13 +39,14 @@ Worldshape descriptors that re-place existing content so a reshaped world still 
 - **`runtime_effects/`** — biome / structure modifier packs (`data/<ns>/neoforge/{biome,structure}_modifier/`) that produce visible in-game changes through NeoForge's modifier pipeline.
 - **`declaration_only/`** — worldshape / layered_worldshape descriptors that populate Isekai's runtime registry (queryable via `/isekai query worldshape`) without themselves altering chunk generation; wrap them in an `apply_worldshape` modifier to apply.
 
-## 4. Wood species — `4_wood/`
+## 4. Wood species — `4_wood/` (1.21.1 reference, not built in 26.3)
 
 **`4_wood/`** — a complete species (log through boats) declared by one class and shipped as one
 data pack. It is not a pure datapack: the blocks come from `WoodSet` in Java, and the pack holds
 what the generators write for them — loot tables, recipes, tags, blockstates, models, textures,
 names — plus the hand-written configured feature the sapling grows. See
-[`4_wood/README.md`](4_wood/README.md).
+[`4_wood/README.md`](4_wood/README.md). WoodSet is excluded from the 26.3 build, so this example
+is kept for reference from the 1.21.1 cell and does not run here.
 
 ## Trying a pack
 

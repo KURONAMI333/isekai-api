@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
  * Maps {@code v -> (v > 0 ? v : v*0.25)} — vanilla's {@code minecraft:quarter_negative}
- * ({@link net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.Mapped} with
+ * ({@code DensityFunctions.Mapped} with
  * {@code Mapped.Type.QUARTER_NEGATIVE}), reimplemented here because {@code Mapped} and its
  * {@code Type} enum are package-private in vanilla and cannot be constructed from outside —
  * the same reason {@link SqueezeDF} reimplements squeeze.

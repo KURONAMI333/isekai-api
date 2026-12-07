@@ -28,10 +28,10 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * {@link IsekaiQuery} implementation backed by an immutable {@link VanillaRuleSnapshot}.
- * The lifecycle hook ({@link com.kuronami.isekaiapi.lifecycle.IsekaiLifecycle#onServerAboutToStart})
+ * The lifecycle hook ({@code com.kuronami.isekaiapi.lifecycle.IsekaiLifecycle#onServerAboutToStart})
  * scans the registries at server start and calls {@link #setSnapshot} to populate the
  * cache; subsequent datapack reloads rebuild it via
- * {@link com.kuronami.isekaiapi.lifecycle.SnapshotRefreshListener}. Reads are O(1) once
+ * {@code com.kuronami.isekaiapi.lifecycle.SnapshotRefreshListener}. Reads are O(1) once
  * the cache is populated.
  *
  * <p>Before the first scan completes (very early lifecycle stages), the snapshot is

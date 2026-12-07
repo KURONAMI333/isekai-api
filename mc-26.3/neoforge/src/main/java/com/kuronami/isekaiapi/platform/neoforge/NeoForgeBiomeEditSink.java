@@ -12,6 +12,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.attribute.AmbientAdditionsSettings;
 import net.minecraft.world.attribute.AmbientMoodSettings;
 import net.minecraft.world.attribute.AmbientParticle;
+import net.minecraft.world.attribute.AmbientSounds;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
@@ -91,16 +94,17 @@ public final class NeoForgeBiomeEditSink implements BiomeEditSink {
 
     @Override
     public void skyColor(int rgb) {
-        // 26.2: sky/fog colours live in the biome's environment attributes, which
-        // NeoForge's ModifiableBiomeInfo builder cannot reach. No-op here; the
-        // dimension-wide client_atmosphere path (common mixin) still applies.
+        // 26.3: sky/fog colours are entries of the biome's environment attribute
+        // map, reachable through the builder's getAttributes() (26.2 had no such
+        // accessor, so the 26.2 cell no-ops these). Mirrors FabricBiomeEditSink.
+        this.attributes.set(EnvironmentAttributes.SKY_COLOR,
+                net.minecraft.util.ARGB.vector3fFromRGB24(rgb));
     }
 
     @Override
     public void fogColor(int rgb) {
-        // 26.2: sky/fog colours live in the biome's environment attributes, which
-        // NeoForge's ModifiableBiomeInfo builder cannot reach. No-op here; the
-        // dimension-wide client_atmosphere path (common mixin) still applies.
+        this.attributes.set(EnvironmentAttributes.FOG_COLOR,
+                net.minecraft.util.ARGB.vector3fFromRGB24(rgb));
     }
 
     @Override
@@ -110,9 +114,8 @@ public final class NeoForgeBiomeEditSink implements BiomeEditSink {
 
     @Override
     public void waterFogColor(int rgb) {
-        // 26.2: sky/fog colours live in the biome's environment attributes, which
-        // NeoForge's ModifiableBiomeInfo builder cannot reach. No-op here; the
-        // dimension-wide client_atmosphere path (common mixin) still applies.
+        this.attributes.set(EnvironmentAttributes.WATER_FOG_COLOR,
+                net.minecraft.util.ARGB.vector3fFromRGB24(rgb));
     }
 
     @Override
@@ -132,28 +135,36 @@ public final class NeoForgeBiomeEditSink implements BiomeEditSink {
 
     @Override
     public void ambientParticle(AmbientParticle particle) {
-        // 26.2: ambient particles are an environment attribute; unreachable from
-        // ModifiableBiomeInfo.Builder (see skyColor).
+        this.attributes.set(EnvironmentAttributes.AMBIENT_PARTICLES, List.of(particle));
     }
 
     @Override
     public void ambientLoopSound(Holder<SoundEvent> sound) {
-        // 26.2: ambient sounds are an environment attribute; unreachable here.
+        var current = this.attributes.build()
+                .applyModifier(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.EMPTY);
+        this.attributes.set(EnvironmentAttributes.AMBIENT_SOUNDS,
+                new AmbientSounds(java.util.Optional.of(sound), current.mood(), current.additions()));
     }
 
     @Override
     public void ambientMoodSound(AmbientMoodSettings sound) {
-        // 26.2: ambient sounds are an environment attribute; unreachable here.
+        var current = this.attributes.build()
+                .applyModifier(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.EMPTY);
+        this.attributes.set(EnvironmentAttributes.AMBIENT_SOUNDS,
+                new AmbientSounds(current.loop(), java.util.Optional.of(sound), current.additions()));
     }
 
     @Override
     public void ambientAdditionsSound(AmbientAdditionsSettings sound) {
-        // 26.2: ambient sounds are an environment attribute; unreachable here.
+        var current = this.attributes.build()
+                .applyModifier(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.EMPTY);
+        this.attributes.set(EnvironmentAttributes.AMBIENT_SOUNDS,
+                new AmbientSounds(current.loop(), current.mood(), List.of(sound)));
     }
 
     @Override
     public void backgroundMusic(Music music) {
-        // 26.2: background music is an environment attribute; unreachable here.
+        this.attributes.set(EnvironmentAttributes.BACKGROUND_MUSIC, new BackgroundMusic(music));
     }
 
     @Override
@@ -167,6 +178,9 @@ public final class NeoForgeBiomeEditSink implements BiomeEditSink {
 
     @Override
     public void addMobCharge(EntityType<?> type, double charge, double energyBudget) {
-        this.spawns.addMobSpawnCost(type, energyBudget, charge);
+        // MobSpawnSettings.Builder.addMobSpawnCost(type, charge, energyBudget): it
+        // forwards (2nd, 1st) into MobSpawnCost(energyBudget, charge), so the
+        // builder's first cost argument is the charge.
+        this.spawns.addMobSpawnCost(type, charge, energyBudget);
     }
 }

@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
  * Tone-compression primitive: clamp to [-1, 1] then map to {@code x/2 - x^3/24}. Mirrors
- * vanilla's {@code minecraft:squeeze} (a {@link net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.Mapped}
+ * vanilla's {@code minecraft:squeeze} (a {@code DensityFunctions.Mapped}
  * with {@code Mapped.Type.SQUEEZE}), provided here because {@code Mapped} is package-private
  * in vanilla and can't be constructed programmatically from outside its package.
  *

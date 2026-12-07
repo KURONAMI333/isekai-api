@@ -1,12 +1,10 @@
 {
   "//": "Path: data/<ns>/worldgen/noise_settings/<name>.json — a new noise_settings document.",
   "//1": "Every top-level field is REQUIRED. The noise_router defines terrain shape and biome-sampling axes; the values here are the standard overworld pattern with the FINAL_DENSITY slot left as a placeholder (replace with your own terrain expression — typically wrapped in isekai_api:sloped_density).",
-  "//2": "For an ocean / island world set aquifers_enabled:false to avoid perched-water waterfalls on coasts.",
+  "//2": "For an ocean / island world, delete the aquifers object to avoid perched-water waterfalls on coasts (the codec default applies).",
   "//3": "Surface rule below is a minimal sand-over-sandstone — swap in isekai_api:strata for a multi-band stack.",
   "sea_level": 63,
   "disable_mob_generation": false,
-  "aquifers_enabled": true,
-  "ore_veins_enabled": true,
   "legacy_random_source": false,
   "default_block": "minecraft:stone",
   "default_fluid": {
@@ -17,26 +15,61 @@
   },
   "noise": {
     "min_y": -64,
-    "height": 384,
-    "size_horizontal": 1,
-    "size_vertical": 2
+    "height": 384
+  },
+  "aquifers": {
+    "barrier": {
+      "type": "minecraft:noise",
+      "noise": "minecraft:aquifer_barrier",
+      "xz_scale": 1.0,
+      "y_scale": 0.5
+    },
+    "fluid_level_floodedness": {
+      "type": "minecraft:noise",
+      "noise": "minecraft:aquifer_fluid_level_floodedness",
+      "xz_scale": 1.0,
+      "y_scale": 0.67
+    },
+    "fluid_level_spread": {
+      "type": "minecraft:noise",
+      "noise": "minecraft:aquifer_fluid_level_spread",
+      "xz_scale": 1.0,
+      "y_scale": 0.7142857142857143
+    },
+    "lava": {
+      "type": "minecraft:noise",
+      "noise": "minecraft:aquifer_lava",
+      "xz_scale": 1.0,
+      "y_scale": 1.0
+    },
+    "exclusion": {
+      "type": "minecraft:min",
+      "left": {
+        "type": "minecraft:sub",
+        "left": -0.225,
+        "right": "minecraft:overworld/erosion"
+      },
+      "right": {
+        "type": "minecraft:max",
+        "left": {
+          "type": "minecraft:sub",
+          "left": "minecraft:overworld/depth",
+          "right": 0.9
+        },
+        "right": 0.0
+      }
+    },
+    "surface_level": "minecraft:overworld/preliminary_surface_level"
   },
   "noise_router": {
-    "barrier": 0,
-    "fluid_level_floodedness": 0,
-    "fluid_level_spread": 0,
-    "lava": 0,
     "temperature": "minecraft:overworld/temperature",
     "vegetation": "minecraft:overworld/vegetation",
     "continents": "minecraft:overworld/continents",
     "erosion": "minecraft:overworld/erosion",
     "depth": "minecraft:overworld/depth",
     "ridges": "minecraft:overworld/ridges",
-    "initial_density_without_jaggedness": "minecraft:overworld/sloped_cheese",
-    "final_density": 0,
-    "vein_toggle": "minecraft:overworld/vein_toggle",
-    "vein_ridged": "minecraft:overworld/vein_ridged",
-    "vein_gap": "minecraft:overworld/vein_gap"
+    "chunk_surface_level": "minecraft:overworld/chunk_surface_level",
+    "final_density": 0
   },
   "spawn_target": [],
   "material_rule": {

@@ -17,7 +17,7 @@
     "NaturalSpawnerMobsAtMixin",
     "NoiseBasedChunkGeneratorCarverMixin",
     "NoiseBasedChunkGeneratorSettingsMixin",
-    "PlacedFeatureScopeMixin",
+    "FeaturePlacerScopeMixin",
     "ProtoChunkDimensionMixin",
     "StructureFindValidGenerationPointMixin",
     "WorldDimensionsInvoker",
@@ -25,7 +25,8 @@
     "WorldGenSettingsEncodeMixin"
   ],
   "client": [
-    "ClientLevelSkyColorMixin"
+    "ClientLevelSkyColorMixin",
+    "SkyColorLayerOrderMixin"
   ],
   "server": [],
   "injectors": {

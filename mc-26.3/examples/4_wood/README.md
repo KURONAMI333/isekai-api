@@ -8,7 +8,7 @@ this example, the build says so.
 |---|---|
 | `java/com/kuronami/isekaiapi/examples/wood/ExampleWoodMod.java` | the whole mod: three `DeferredRegister`s, one `WoodSet` builder chain, one tree, one `GatherDataEvent` listener |
 | `example_species/` | the pack the species needs — loot tables, recipes, tags, blockstates, models, textures, names, and the tree's configured feature |
-| `example_species/data/isekai_example/worldgen/configured_feature/example_tree.json` | the tree the sapling grows, hand-written |
+| `example_species/data/isekai_example/worldgen/feature/example_tree.json` | the tree the sapling grows, hand-written |
 
 ## What the example builds
 
@@ -21,7 +21,7 @@ composting, fuel values, boat rendering.
 ## Reading order
 
 1. `ExampleWoodMod.onConstruct` — the builder chain. This is the entire declaration.
-2. `example_species/data/isekai_example/worldgen/configured_feature/example_tree.json` — the tree
+2. `example_species/data/isekai_example/worldgen/feature/example_tree.json` — the tree
    shape. A trunk placer, a foliage placer, one decorator, and the species' own log and leaves as
    providers.
 3. `example_species/data/isekai_example/recipe/` — what a sawn wood family sells as recipes.

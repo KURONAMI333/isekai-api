@@ -1,8 +1,6 @@
 {
   "sea_level": 200,
   "disable_mob_generation": false,
-  "aquifers_enabled": false,
-  "ore_veins_enabled": false,
   "legacy_random_source": false,
   "default_block": "minecraft:stone",
   "default_fluid": {
@@ -13,29 +11,20 @@
   },
   "noise": {
     "min_y": -64,
-    "height": 384,
-    "size_horizontal": 1,
-    "size_vertical": 2
+    "height": 384
   },
   "spawn_target": [],
   "material_rule": {
     "type": "isekai_api:vanilla_overworld_surface"
   },
   "noise_router": {
-    "barrier": "minecraft:zero",
-    "fluid_level_floodedness": "minecraft:zero",
-    "fluid_level_spread": "minecraft:zero",
-    "lava": "minecraft:zero",
     "temperature": "minecraft:zero",
     "vegetation": "minecraft:zero",
     "continents": "minecraft:overworld/continents",
     "erosion": "minecraft:overworld/erosion",
     "depth": "minecraft:overworld/depth",
     "ridges": "minecraft:overworld/ridges",
-    "initial_density_without_jaggedness": "isekai_api:hook/final_density",
-    "final_density": "isekai_api:hook/final_density",
-    "vein_toggle": "minecraft:zero",
-    "vein_ridged": "minecraft:zero",
-    "vein_gap": "minecraft:zero"
+    "chunk_surface_level": "minecraft:overworld/chunk_surface_level",
+    "final_density": "isekai_api:hook/final_density"
   }
 }
