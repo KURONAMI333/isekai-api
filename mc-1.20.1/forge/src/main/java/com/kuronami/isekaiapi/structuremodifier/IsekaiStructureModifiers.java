@@ -13,9 +13,9 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * Registers Isekai's {@link StructureModifier} serializers. Datapack consumers reference
  * these via {@code "type": "isekai_api:<name>"} inside
- * {@code data/<ns>/neoforge/structure_modifier/*.json}.
+ * {@code data/<ns>/forge/structure_modifier/*.json}.
  *
- * <p>NeoForge keeps biome modifiers and structure modifiers in two parallel registries —
+ * <p>Forge keeps biome modifiers and structure modifiers in two parallel registries —
  * the latter targets {@code StructureSettings} (biomes / step / spawn overrides) rather
  * than {@code BiomeGenerationSettings}.
  *

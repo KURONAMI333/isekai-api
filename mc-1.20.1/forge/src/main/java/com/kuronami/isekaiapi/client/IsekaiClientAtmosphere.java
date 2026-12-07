@@ -76,8 +76,17 @@ public final class IsekaiClientAtmosphere {
         if (level == null) return;
         ClientAtmosphereOverride client = activeFor(level.dimension(), event.getCamera().getPosition().y);
         if (client == null) return;
-        client.fogNearDistance().ifPresent(event::setNearPlaneDistance);
-        client.fogFarDistance().ifPresent(event::setFarPlaneDistance);
+        boolean changed = false;
+        if (client.fogNearDistance().isPresent()) {
+            event.setNearPlaneDistance(client.fogNearDistance().get());
+            changed = true;
+        }
+        if (client.fogFarDistance().isPresent()) {
+            event.setFarPlaneDistance(client.fogFarDistance().get());
+            changed = true;
+        }
+        // Forge 1.20.1 only applies RenderFog values when the event is cancelled.
+        if (changed) event.setCanceled(true);
     }
 
     /**

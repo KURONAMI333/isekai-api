@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Renders a {@link BiomeScaffoldSpec} into the standard vanilla 1.21.1 biome
+ * Renders a {@link BiomeScaffoldSpec} into the standard vanilla biome
  * JSON document: one flat object with {@code has_precipitation},
  * {@code temperature}, {@code temperature_modifier} and {@code downfall} at
  * the top level, an {@code effects} object (fog, water, water-fog and sky
@@ -42,7 +42,7 @@ public final class BiomeScaffolder {
     }
 
     /**
-     * Render {@code spec} as a vanilla 1.21.1 biome JSON document.
+     * Render {@code spec} as a vanilla biome JSON document.
      *
      * @param spec the skeleton to render
      * @return the biome JSON object, ready to write to

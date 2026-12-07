@@ -6,6 +6,8 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.simple.SimpleChannel;
 import org.jetbrains.annotations.ApiStatus;
 
+import java.util.Optional;
+
 /**
  * Registers the {@link AtmosphereSyncPayload} channel.
  *
@@ -25,8 +27,8 @@ public final class AtmosphereSyncNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             AtmosphereSyncPayload.CHANNEL,
             () -> VERSION,
-            version -> true,
-            version -> true);
+            NetworkRegistry.acceptMissingOr(VERSION),
+            NetworkRegistry.acceptMissingOr(VERSION));
 
     private AtmosphereSyncNetwork() {}
 
@@ -38,7 +40,8 @@ public final class AtmosphereSyncNetwork {
                 (payload, context) -> {
                     context.get().enqueueWork(() -> AtmosphereSyncCache.accept(payload));
                     context.get().setPacketHandled(true);
-                });
+                },
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** {@code true} when the player's client negotiated the (optional) channel. */

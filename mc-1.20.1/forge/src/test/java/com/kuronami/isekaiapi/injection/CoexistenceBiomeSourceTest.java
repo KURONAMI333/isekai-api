@@ -195,6 +195,18 @@ class CoexistenceBiomeSourceTest {
     }
 
     @Test
+    void codecIsTheRegisteredInstance() throws Exception {
+        // Regression (P3): codec() must return the exact registered KEY_CODEC
+        // instance; a fresh CODEC.codec() per call breaks registry encode lookup.
+        var source = new CoexistenceBiomeSource(new FakeSource(), List.of());
+        var codecMethod = BiomeSource.class.getDeclaredMethod("codec");
+        codecMethod.setAccessible(true);
+        Object codec = codecMethod.invoke(source);
+        assertSame(CoexistenceBiomeSource.KEY_CODEC, codec);
+        assertSame(com.kuronami.isekaiapi.biomesource.IsekaiBiomeSources.COEXISTENCE.get(), codec);
+    }
+
+    @Test
     void emptyEntryListDelegatesEverywhere() {
         FakeSource delegate = new FakeSource();
         var source = new CoexistenceBiomeSource(delegate, List.of());

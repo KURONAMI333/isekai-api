@@ -26,7 +26,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code StructureFindValidGenerationPointMixin} instead.
  *
  * <p>Datapack consumers reference this via
- * {@code data/<ns>/neoforge/structure_modifier/foo.json} like:
+ * {@code data/<ns>/forge/structure_modifier/foo.json} like:
  *
  * <pre>{@code
  * {

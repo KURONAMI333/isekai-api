@@ -20,8 +20,11 @@ public final class FabricIsekaiClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(AtmosphereSyncPayload.CHANNEL,
-                (client, handler, buf, sender) -> client.execute(
-                        () -> AtmosphereSyncCache.accept(AtmosphereSyncPayload.decode(buf))));
+                (client, handler, buf, sender) -> {
+                    // Decode on the network thread before Fabric releases buf.
+                    AtmosphereSyncPayload payload = AtmosphereSyncPayload.decode(buf);
+                    client.execute(() -> AtmosphereSyncCache.accept(payload));
+                });
         // Drop the previous server's bands on disconnect, mirroring the NeoForge
         // client's LoggingOut handler: without this, connecting to a server that
         // sends no atmosphere would keep resolving through the stale cache.

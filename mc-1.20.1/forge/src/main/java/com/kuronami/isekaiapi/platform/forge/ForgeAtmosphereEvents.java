@@ -22,7 +22,7 @@ public final class ForgeAtmosphereEvents {
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getPlayerList().getPlayers().forEach(AtmosphereSyncServer::sync);
+        event.getPlayers().forEach(AtmosphereSyncServer::sync);
     }
 
     @SubscribeEvent

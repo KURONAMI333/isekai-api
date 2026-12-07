@@ -12,8 +12,6 @@ import com.kuronami.isekaiapi.command.sub.VersionCommand;
 import com.kuronami.isekaiapi.fabric.FabricWorldshapeRunner;
 import com.kuronami.isekaiapi.lifecycle.IsekaiInjectionReloadListener;
 import com.kuronami.isekaiapi.lifecycle.IsekaiReloadListener;
-import com.kuronami.isekaiapi.network.AtmosphereSyncPayload;
-import com.kuronami.isekaiapi.network.AtmosphereSyncCache;
 import com.kuronami.isekaiapi.network.AtmosphereSyncServer;
 import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import com.kuronami.isekaiapi.platform.fabric.FabricIsekaiPlatform;
@@ -26,7 +24,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -66,9 +63,8 @@ public final class FabricIsekaiApi implements ModInitializer {
 
         FabricRegistrations.registerAll();
 
-        ServerPlayNetworking.registerGlobalReceiver(AtmosphereSyncPayload.CHANNEL,
-                (server, player, handler, buf, sender) -> server.execute(
-                        () -> AtmosphereSyncCache.accept(AtmosphereSyncPayload.decode(buf))));
+        // No server-side receiver for the atmosphere channel: it is S2C-only
+        // (the client registers its receiver in FabricIsekaiClient).
 
         var reloadHelper = ResourceManagerHelper.get(PackType.SERVER_DATA);
         reloadHelper.registerReloadListener(

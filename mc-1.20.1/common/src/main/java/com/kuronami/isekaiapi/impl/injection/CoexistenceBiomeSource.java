@@ -227,7 +227,7 @@ public final class CoexistenceBiomeSource extends BiomeSource {
 
     @Override
     protected Codec<? extends BiomeSource> codec() {
-        return CODEC.codec();
+        return KEY_CODEC;
     }
 
     /** Forward the F3 lines to the wrapped source, like the override source does. */

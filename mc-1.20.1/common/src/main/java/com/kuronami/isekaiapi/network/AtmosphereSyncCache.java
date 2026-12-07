@@ -18,7 +18,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * yet" (entry absent). {@code IsekaiClientAtmosphere} only falls back to the local remap
  * registry in the second case, so a dedicated-server client never resurrects a stale local
  * declaration. Deliberately holds no Minecraft client types: it is safe to load on a dedicated
- * server, where it stays empty.
+ * server, where it stays empty. Client-only: only client-side network receivers
+ * (Forge {@code PLAY_TO_CLIENT} handler, Fabric client receiver) may call
+ * {@link #accept}; the server never registers a receiver for this channel.
  * @since 3.0.0
  */
 @ApiStatus.Internal
