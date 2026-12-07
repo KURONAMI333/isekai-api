@@ -1,10 +1,24 @@
 # Isekai API
 
-> Build any world from datapack — a toolbox of neutral worldgen primitives for shape, biomes, dimensions, and re-placing existing content. NeoForge 1.21.1.
+> Build any world from datapack — a toolbox of neutral worldgen primitives for shape, biomes, dimensions, and re-placing existing content. Minecraft 1.20.1 / 1.21.1 / 26.1.2 / 26.2 / 26.3 on NeoForge, Forge and Fabric.
 > **Unrelated to the *Isekai Adventure* modpack.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![NeoForge 1.21.1](https://img.shields.io/badge/NeoForge-1.21.1-orange.svg)](https://neoforged.net)
+[![Forge 1.20.1](https://img.shields.io/badge/Forge-1.20.1-orange.svg)](https://minecraftforge.net)
+[![Fabric](https://img.shields.io/badge/Fabric-1.20.1%20%7C%201.21.1%20%7C%2026.x-blue.svg)](https://fabricmc.net)
+
+## Supported versions
+
+| Minecraft | Loaders | Source cell |
+|---|---|---|
+| 1.20.1 | Forge, Fabric | [`mc-1.20.1/`](mc-1.20.1/README.md) |
+| 1.21.1 | NeoForge, Fabric | repo root (`common/`, `neoforge/`, `fabric/`) |
+| 26.1.2 | NeoForge, Fabric | [`mc-26.1/`](mc-26.1/README.md) |
+| 26.2 | NeoForge, Fabric | [`mc-26.2/`](mc-26.2/README.md) |
+| 26.3 | NeoForge, Fabric | [`mc-26.3/`](mc-26.3/README.md) |
+
+This README and `docs/` describe the 1.21.1 NeoForge layout. Each cell's README lists what differs there (data folder names, JSON forms that changed between Minecraft versions, loader-specific limits). **WoodSet is NeoForge 1.21.1 only.** Other features are available on every version and loader above, within the per-version limits listed in each cell's README.
 
 ---
 

@@ -8,6 +8,14 @@ and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMP
 
 ### Added
 
+- **More Minecraft versions and loaders.** Besides 1.21.1 (NeoForge, Fabric), Isekai API now
+  ships for 1.20.1 (Forge, Fabric), 26.1.2, 26.2 and 26.3 (NeoForge, Fabric). Each version
+  has its own source cell (`mc-1.20.1/`, `mc-26.1/`, `mc-26.2/`, `mc-26.3/`) whose README
+  lists the data-format differences for that version (for example, 1.20.1 wraps
+  `IntProvider` values in `"value"` and uses `data/<ns>/forge/biome_modifier/`).
+  WoodSet stays NeoForge 1.21.1 only. On NeoForge 26.2, per-biome atmosphere colours and
+  sounds from `modify_biome` are not applied (the loader's biome builder cannot reach them);
+  use the dimension-wide `client_atmosphere` there.
 - **Coexistence layer (C layer): inject into existing dimensions without replacing them.**
   Declarations are data — datapack JSON under `data/<ns>/isekai/injection/*.json` or Java
   through `Isekai.injections()` — applied once at server start against the live level
