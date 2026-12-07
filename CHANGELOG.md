@@ -4,7 +4,7 @@ All notable changes to Isekai API follow this file. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Compatibility policy — how datapack
 and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
-## [3.0.1] — 2026-11-17
+## [3.0.1] — 2026-12-07
 
 ### Fixed
 

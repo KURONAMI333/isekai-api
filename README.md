@@ -382,7 +382,7 @@ To depend on Isekai from another mod, add it as a `compileOnly` dependency:
 
 ```gradle
 repositories { maven { url = "https://raw.githubusercontent.com/KURONAMI333/isekai-api/maven" } }
-dependencies { compileOnly "com.kuronami.isekaiapi:isekai_api:2.2.0" }
+dependencies { compileOnly "com.kuronami.isekaiapi:isekai_api:3.0.1" }
 ```
 
 Full coordinates and the compatibility contract are in
