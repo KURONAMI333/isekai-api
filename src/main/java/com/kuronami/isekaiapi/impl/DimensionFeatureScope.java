@@ -3,6 +3,7 @@ package com.kuronami.isekaiapi.impl;
 import com.kuronami.isekaiapi.api.predicate.SpatialPredicate;
 import com.kuronami.isekaiapi.placementmodifier.DimensionGuardPlacementModifier;
 import com.kuronami.isekaiapi.placementmodifier.SpatialPredicatePlacementModifier;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
@@ -178,7 +178,7 @@ public final class DimensionFeatureScope {
      */
     private static Set<PlacedFeature> resolveValues(ResourceKey<Biome> biomeKey,
                                                      Set<ResourceKey<PlacedFeature>> keys) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = IsekaiPlatforms.get().currentServer();
         if (server == null) return Set.of();
         Holder.Reference<Biome> biome = server.registryAccess()
                 .lookupOrThrow(Registries.BIOME).get(biomeKey).orElse(null);
@@ -372,7 +372,7 @@ public final class DimensionFeatureScope {
      */
     private static Holder.Reference<Biome> reference(Holder<Biome> biome) {
         if (biome instanceof Holder.Reference<Biome> reference) return reference;
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = IsekaiPlatforms.get().currentServer();
         if (server == null) return null;
         return biome.unwrapKey()
                 .flatMap(key -> server.registryAccess()

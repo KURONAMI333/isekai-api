@@ -3,10 +3,10 @@ package com.kuronami.isekaiapi.lifecycle;
 import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.impl.IsekaiInternal;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -48,7 +48,7 @@ public final class SnapshotRefreshListener implements PreparableReloadListener {
     }
 
     private void rebuild() {
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = IsekaiPlatforms.get().currentServer();
         if (server == null) {
             IsekaiApi.LOGGER.warn("[Isekai] reload-time snapshot rebuild skipped: no server context");
             return;

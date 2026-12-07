@@ -4,8 +4,8 @@ import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.Isekai;
 import com.kuronami.isekaiapi.api.query.IsekaiQuery;
 import com.kuronami.isekaiapi.api.remap.IsekaiRemap;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -79,7 +79,7 @@ public final class IsekaiInternal {
         VanillaRuleSnapshot s = QUERY.getSnapshot();
         if (!s.isEmpty()) return s;
         if (SCANNING.get()) return s;  // re-entrant call mid-scan — avoid recursion
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = IsekaiPlatforms.get().currentServer();
         if (server == null) return s;  // truly too early (e.g. reload at construction)
         synchronized (SCAN_LOCK) {
             s = QUERY.getSnapshot();

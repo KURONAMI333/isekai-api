@@ -14,6 +14,7 @@ import com.kuronami.isekaiapi.impl.IsekaiInternal;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
 import com.kuronami.isekaiapi.placementmodifier.ColumnRelativeModifier;
 import com.kuronami.isekaiapi.placementmodifier.DimensionGuardPlacementModifier;
+import com.kuronami.isekaiapi.platform.neoforge.NeoForgeBiomeEditSink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -200,7 +201,7 @@ public final class IsekaiColumnRemapGameTests {
                 .defaultStructurePredicate(new SpatialPredicate.Always())
                 .build();
 
-        AddPhase.remappedOreFeatures(descriptor, Biomes.PLAINS, builder);
+        AddPhase.remappedOreFeatures(descriptor, Biomes.PLAINS, new NeoForgeBiomeEditSink(builder));
 
         int injected = 0;
         for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {

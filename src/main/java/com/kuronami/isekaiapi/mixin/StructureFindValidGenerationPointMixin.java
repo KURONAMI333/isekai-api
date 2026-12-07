@@ -8,12 +8,12 @@ import com.kuronami.isekaiapi.impl.DimensionResolver;
 import com.kuronami.isekaiapi.impl.SpatialPredicateEvaluator;
 import com.kuronami.isekaiapi.impl.StructureExclusion;
 import com.kuronami.isekaiapi.impl.StructureThinning;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -161,7 +161,7 @@ public class StructureFindValidGenerationPointMixin {
      * structure isn't in any registry (impossible in practice but defensive).
      */
     private static ResourceKey<Structure> resolveStructureKey(Structure structure) {
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = IsekaiPlatforms.get().currentServer();
         if (server == null) return null;
         return server.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)

@@ -5,13 +5,13 @@ import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
 import com.kuronami.isekaiapi.impl.MobSpawnScope;
 import com.kuronami.isekaiapi.impl.MobSpawnScope.MobSpawnRule;
 import com.kuronami.isekaiapi.impl.RemapEngine;
+import com.kuronami.isekaiapi.platform.BiomeEditSink;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
-import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -120,39 +120,36 @@ public final class ModifyPhase {
      */
 
     public static void atmosphereOverride(WorldshapeDescriptor descriptor,
-                                           ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+                                           BiomeEditSink sink) {
         var atmos = descriptor.atmosphere();
         if (atmos.isNoOp()) return;
-        var climate = builder.getClimateSettings();
-        atmos.hasPrecipitation().ifPresent(climate::setHasPrecipitation);
-        atmos.temperature().ifPresent(climate::setTemperature);
-        atmos.downfall().ifPresent(climate::setDownfall);
+        atmos.hasPrecipitation().ifPresent(sink::hasPrecipitation);
+        atmos.temperature().ifPresent(sink::temperature);
+        atmos.downfall().ifPresent(sink::downfall);
 
-        var effects = builder.getSpecialEffects();
-        atmos.skyColor().ifPresent(effects::skyColor);
-        atmos.fogColor().ifPresent(effects::fogColor);
-        atmos.waterColor().ifPresent(effects::waterColor);
-        atmos.waterFogColor().ifPresent(effects::waterFogColor);
-        atmos.foliageColor().ifPresent(effects::foliageColorOverride);
-        atmos.grassColor().ifPresent(effects::grassColorOverride);
+        atmos.skyColor().ifPresent(sink::skyColor);
+        atmos.fogColor().ifPresent(sink::fogColor);
+        atmos.waterColor().ifPresent(sink::waterColor);
+        atmos.waterFogColor().ifPresent(sink::waterFogColor);
+        atmos.foliageColor().ifPresent(sink::foliageColorOverride);
+        atmos.grassColor().ifPresent(sink::grassColorOverride);
         var extras = atmos.effectsExtras();
-        extras.grassColorModifier().ifPresent(effects::grassColorModifier);
-        extras.ambientParticle().ifPresent(effects::ambientParticle);
-        extras.ambientLoopSound().ifPresent(effects::ambientLoopSound);
-        extras.ambientMoodSound().ifPresent(effects::ambientMoodSound);
-        extras.ambientAdditionsSound().ifPresent(effects::ambientAdditionsSound);
-        extras.backgroundMusic().ifPresent(effects::backgroundMusic);
+        extras.grassColorModifier().ifPresent(sink::grassColorModifier);
+        extras.ambientParticle().ifPresent(sink::ambientParticle);
+        extras.ambientLoopSound().ifPresent(sink::ambientLoopSound);
+        extras.ambientMoodSound().ifPresent(sink::ambientMoodSound);
+        extras.ambientAdditionsSound().ifPresent(sink::ambientAdditionsSound);
+        extras.backgroundMusic().ifPresent(sink::backgroundMusic);
 
         // creature_generation_probability lives on MobSpawnSettings, not BiomeSpecialEffects;
         // grouped here with the other atmospheric tunables since it's a per-biome scalar
         // governing how often passive-creature chunk-population runs.
-        var spawnBuilder = builder.getMobSpawnSettings();
-        atmos.creatureGenerationProbability().ifPresent(spawnBuilder::creatureGenerationProbability);
+        atmos.creatureGenerationProbability().ifPresent(sink::creatureGenerationProbability);
 
         // mob_spawn_costs: per-entity (energyBudget, charge) controlling spawn-cap balance.
         // Higher charge = entity counts heavier against the cap.
         atmos.mobSpawnCosts().forEach((type, cost) ->
-                spawnBuilder.addMobCharge(type, cost.charge(), cost.energyBudget()));
+                sink.addMobCharge(type, cost.charge(), cost.energyBudget()));
 
         IsekaiApi.LOGGER.debug("[Isekai] applied atmosphere override (dim={})",
                 descriptor.dimension().location());

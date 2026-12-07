@@ -3,10 +3,9 @@ package com.kuronami.isekaiapi.biomemodifier;
 import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.Isekai;
 import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
-import com.kuronami.isekaiapi.biomemodifier.phase.AddPhase;
 import com.kuronami.isekaiapi.biomemodifier.phase.BiomeMatcher;
-import com.kuronami.isekaiapi.biomemodifier.phase.ModifyPhase;
-import com.kuronami.isekaiapi.biomemodifier.phase.RemovePhase;
+import com.kuronami.isekaiapi.platform.BiomeEditSink;
+import com.kuronami.isekaiapi.platform.neoforge.NeoForgeBiomeEditSink;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -68,24 +67,11 @@ public record ApplyWorldshapeRefBiomeModifier(ResourceKey<Level> dimension) impl
             return;
         }
         ResourceKey<Biome> biomeKey = biome.unwrapKey().orElse(null);
+        BiomeEditSink sink = new NeoForgeBiomeEditSink(builder);
         switch (phase) {
-            case REMOVE -> {
-                // Feature removals are dimension-scoped at decoration time
-                // (DimensionFeatureScope); carvers are recorded per (dimension, biome) and
-                // applied at carve time (CarverScope), so neither edits the shared biome.
-                RemovePhase.excludedCarvers(worldshape, biomeKey, builder);
-            }
-            case ADD -> {
-                AddPhase.registerFeatureScope(worldshape, biomeKey);
-                AddPhase.additionalFeatures(worldshape, builder);
-                AddPhase.additionalCarvers(worldshape, biomeKey, builder);
-                AddPhase.remappedOreFeatures(worldshape, biomeKey, builder);
-                AddPhase.predicatedFeatures(worldshape, biomeKey, builder);
-            }
-            case MODIFY -> {
-                ModifyPhase.mobSpawnStrategy(worldshape, biome);
-                ModifyPhase.atmosphereOverride(worldshape, builder);
-            }
+            case REMOVE -> WorldshapeApplier.applyRemove(worldshape, biomeKey, sink);
+            case ADD -> WorldshapeApplier.applyAdd(worldshape, biomeKey, sink);
+            case MODIFY -> WorldshapeApplier.applyModify(worldshape, biome, sink);
             default -> { /* BEFORE_EVERYTHING / AFTER_EVERYTHING — no-op */ }
         }
     }

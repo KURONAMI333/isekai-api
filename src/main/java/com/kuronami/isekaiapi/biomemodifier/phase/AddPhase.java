@@ -12,6 +12,8 @@ import com.kuronami.isekaiapi.impl.PlacedFeatureRebuilder;
 import com.kuronami.isekaiapi.impl.RemapEngine;
 import com.kuronami.isekaiapi.impl.RemapTargets;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
+import com.kuronami.isekaiapi.platform.BiomeEditSink;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -21,8 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.List;
 import java.util.Set;
@@ -66,7 +66,7 @@ public final class AddPhase {
      * {@link MinecraftServer#registryAccess()} so a null result is the universal exit.
      */
     private static MinecraftServer serverOrNull(String tag) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = IsekaiPlatforms.get().currentServer();
         if (server == null) {
             IsekaiApi.LOGGER.debug("[Isekai] {}: no server context, skipping", tag);
         }
@@ -92,14 +92,13 @@ public final class AddPhase {
     }
 
     public static void additionalFeatures(WorldshapeDescriptor descriptor,
-                                           ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+                                           BiomeEditSink sink) {
         var additions = descriptor.additions().features();
         if (additions.isEmpty()) return;
         MinecraftServer server = serverOrNull("additional_features");
         if (server == null) return;
         HolderLookup.RegistryLookup<PlacedFeature> lookup =
                 server.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
-        var generation = builder.getGenerationSettings();
         int added = 0;
         for (var af : additions) {
             var holder = lookup.get(af.feature()).orElse(null);
@@ -108,7 +107,7 @@ public final class AddPhase {
                         af.feature().location());
                 continue;
             }
-            generation.addFeature(af.step(), Holder.direct(
+            sink.addFeature(af.step(), Holder.direct(
                     DimensionFeatureScope.guarded(holder.value(), descriptor.dimension(), null)));
             added++;
         }
@@ -126,7 +125,7 @@ public final class AddPhase {
      */
     public static void additionalCarvers(WorldshapeDescriptor descriptor,
                                           ResourceKey<Biome> biomeKey,
-                                          ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+                                          BiomeEditSink sink) {
         var additions = descriptor.additions().carvers();
         if (additions.isEmpty() || biomeKey == null) return;
         MinecraftServer server = serverOrNull("additional_carvers");
@@ -146,9 +145,8 @@ public final class AddPhase {
             CarverScope.recordAdditions(descriptor.dimension(), biomeKey, resolved);
             return;
         }
-        var generation = builder.getGenerationSettings();
         for (var ac : resolved) {
-            generation.getCarvers(ac.step()).add(lookup.getOrThrow(ac.carver()));
+            sink.addCarver(ac.step(), lookup.getOrThrow(ac.carver()));
         }
         IsekaiApi.LOGGER.debug("[Isekai] added {} additional carvers (dim={})",
                 resolved.size(), descriptor.dimension().location());
@@ -166,14 +164,13 @@ public final class AddPhase {
      */
     public static void predicatedFeatures(WorldshapeDescriptor descriptor,
                                            ResourceKey<Biome> biomeKey,
-                                           ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+                                           BiomeEditSink sink) {
         var predicates = descriptor.featurePredicates();
         if (predicates.isEmpty()) return;
         MinecraftServer server = serverOrNull("feature_predicates");
         if (server == null) return;
         HolderLookup.RegistryLookup<PlacedFeature> lookup =
                 server.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
-        var generation = builder.getGenerationSettings();
         Set<ResourceKey<PlacedFeature>> remapTargets = remapTargets(descriptor, biomeKey);
         int added = 0;
         for (var entry : predicates.entrySet()) {
@@ -190,8 +187,8 @@ public final class AddPhase {
                     holder.value(), descriptor.dimension(), entry.getValue());
             Holder<PlacedFeature> copyHolder = Holder.direct(copy);
             for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {
-                if (containsKey(generation.getFeatures(step), key)) {
-                    generation.addFeature(step, copyHolder);
+                if (containsKey(sink.features(step), key)) {
+                    sink.addFeature(step, copyHolder);
                     added++;
                 }
             }
@@ -223,7 +220,7 @@ public final class AddPhase {
 
     public static void remappedOreFeatures(WorldshapeDescriptor descriptor,
                                             ResourceKey<Biome> biomeKey,
-                                            ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+                                            BiomeEditSink sink) {
         if (descriptor.oreStrategy() instanceof RemapStrategy.Identity) return;
         if (biomeKey == null) return;  // Holder<Biome> without a key (direct holder); skip.
         MinecraftServer server = serverOrNull("remapped_ore_features");
@@ -243,7 +240,6 @@ public final class AddPhase {
 
         HolderLookup.RegistryLookup<PlacedFeature> lookup =
                 server.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
-        var generation = builder.getGenerationSettings();
         var strategy = descriptor.oreStrategy();
         var playable = descriptor.playableRange();
         // Source envelope is the dimension's real build height — the nether is 0..255,
@@ -284,9 +280,9 @@ public final class AddPhase {
             Holder<PlacedFeature> rebuiltHolder = Holder.direct(guarded);
             Set<GenerationStep.Decoration> steps = snapshot.stepsFor(info.key());
             if (steps.isEmpty()) {
-                generation.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, rebuiltHolder);
+                sink.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, rebuiltHolder);
             } else {
-                for (var step : steps) generation.addFeature(step, rebuiltHolder);
+                for (var step : steps) sink.addFeature(step, rebuiltHolder);
             }
             added++;
         }

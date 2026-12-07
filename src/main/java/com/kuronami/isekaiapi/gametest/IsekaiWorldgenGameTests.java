@@ -27,6 +27,7 @@ import com.kuronami.isekaiapi.impl.RemapTargets;
 import com.kuronami.isekaiapi.impl.StructureExclusion;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
 import com.kuronami.isekaiapi.structuremodifier.ApplyWorldshapeStructureModifier;
+import com.kuronami.isekaiapi.platform.neoforge.NeoForgeBiomeEditSink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -160,7 +161,7 @@ public final class IsekaiWorldgenGameTests {
         var builder = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(plains.modifiableBiomeInfo().getOriginalBiomeInfo());
         WorldshapeDescriptor descriptor = linearOreDescriptor();
 
-        AddPhase.remappedOreFeatures(descriptor, Biomes.PLAINS, builder);
+        AddPhase.remappedOreFeatures(descriptor, Biomes.PLAINS, new NeoForgeBiomeEditSink(builder));
 
         BiomeGenerationSettingsBuilder gen = builder.getGenerationSettings();
 
@@ -706,7 +707,7 @@ public final class IsekaiWorldgenGameTests {
 
         var builder = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(
                 plains.value().modifiableBiomeInfo().getOriginalBiomeInfo());
-        AddPhase.predicatedFeatures(descriptor, Biomes.PLAINS, builder);
+        AddPhase.predicatedFeatures(descriptor, Biomes.PLAINS, new NeoForgeBiomeEditSink(builder));
 
         boolean stillOriginal = false;
         boolean guardedCopy = false;
@@ -911,7 +912,7 @@ public final class IsekaiWorldgenGameTests {
                 .build();
 
         var builder = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(plains.modifiableBiomeInfo().getOriginalBiomeInfo());
-        ModifyPhase.atmosphereOverride(descriptor, builder);
+        ModifyPhase.atmosphereOverride(descriptor, new NeoForgeBiomeEditSink(builder));
 
         int resolvedSky = builder.build().effects().getSkyColor();
         if (resolvedSky != wantSky) {

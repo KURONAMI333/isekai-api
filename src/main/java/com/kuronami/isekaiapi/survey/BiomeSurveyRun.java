@@ -11,9 +11,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -34,7 +31,6 @@ import org.jetbrains.annotations.ApiStatus;
  * the time the server spends on worker threads for no gain.
  */
 @ApiStatus.Internal
-@EventBusSubscriber(modid = IsekaiApi.MODID)
 public final class BiomeSurveyRun {
 
     /** The run in flight per server, used for the refusal message and for cleanup. */
@@ -122,9 +118,12 @@ public final class BiomeSurveyRun {
         return run != null && run.running;
     }
 
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
-        BiomeSurveyRun run = RUNS.remove(event.getServer());
+    /**
+     * Drops the run in flight when the server stops. Called by the loader's event adapter;
+     * loader-neutral so another loader's adapter can call the same method.
+     */
+    public static void onServerStopped(MinecraftServer server) {
+        BiomeSurveyRun run = RUNS.remove(server);
         if (run != null) {
             // The worker keeps reading until it finishes; its callback sees running == false
             // and drops the report.

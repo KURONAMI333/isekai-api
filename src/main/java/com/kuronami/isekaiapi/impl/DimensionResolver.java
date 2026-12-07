@@ -1,9 +1,9 @@
 package com.kuronami.isekaiapi.impl;
 
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -70,7 +70,7 @@ public final class DimensionResolver {
 
     public static ResourceKey<Level> resolveByBiomeSource(BiomeSource biomeSource) {
         if (biomeSource == null) return null;
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = IsekaiPlatforms.get().currentServer();
         if (server == null) return null;
         for (var level : server.getAllLevels()) {
             if (level.getChunkSource().getGenerator().getBiomeSource() == biomeSource) {

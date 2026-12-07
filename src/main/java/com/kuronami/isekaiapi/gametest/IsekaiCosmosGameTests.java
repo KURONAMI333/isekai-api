@@ -7,6 +7,7 @@ import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
 import com.kuronami.isekaiapi.biomemodifier.phase.ModifyPhase;
 import com.kuronami.isekaiapi.biomesource.RuleBiomeSource;
+import com.kuronami.isekaiapi.platform.neoforge.NeoForgeBiomeEditSink;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -206,7 +207,7 @@ public final class IsekaiCosmosGameTests {
         Biome plains = helper.getLevel().registryAccess()
                 .lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS).value();
         var builder = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(plains.modifiableBiomeInfo().getOriginalBiomeInfo());
-        ModifyPhase.atmosphereOverride(descriptor, builder);
+        ModifyPhase.atmosphereOverride(descriptor, new NeoForgeBiomeEditSink(builder));
         var effects = builder.build().effects();
 
         if (effects.getSkyColor() != 0) {

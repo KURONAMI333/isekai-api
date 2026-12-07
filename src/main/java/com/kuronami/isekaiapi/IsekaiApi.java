@@ -13,6 +13,8 @@ import com.kuronami.isekaiapi.biomesource.IsekaiBiomeSources;
 import com.kuronami.isekaiapi.tree.IsekaiTreePlacers;
 import com.kuronami.isekaiapi.tree.decorators.IsekaiTreeDecorators;
 import com.kuronami.isekaiapi.impl.wood.WoodSetHooks;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
+import com.kuronami.isekaiapi.platform.neoforge.NeoForgeIsekaiPlatform;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -40,6 +42,8 @@ public final class IsekaiApi {
     public IsekaiApi(IEventBus modBus, ModContainer container) {
         version = container.getModInfo().getVersion().toString();
         LOGGER.info("[Isekai] loading v{}", version);
+        // Install the loader platform before anything below can ask for the server / mod list.
+        IsekaiPlatforms.set(new NeoForgeIsekaiPlatform());
         IsekaiSpiTypes.register(modBus);
         IsekaiDensityFunctions.register(modBus);
         IsekaiPlacementModifiers.register(modBus);

@@ -8,6 +8,7 @@ import com.kuronami.isekaiapi.api.query.PlacedFeatureInfo;
 import com.kuronami.isekaiapi.api.query.StructurePlacementInfo;
 import com.kuronami.isekaiapi.api.query.VerticalRange;
 import com.kuronami.isekaiapi.api.query.WorldshapeSnapshot;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -18,7 +19,6 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +38,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link VanillaRuleSnapshot#EMPTY} and all queries return empty results.
  *
  * <p>Density function and noise settings lookups bypass the snapshot and read directly
- * from the live registry via {@link ServerLifecycleHooks#getCurrentServer()}, so they
+ * from the live registry via {@link IsekaiPlatforms#get()}{@code .currentServer()}, so they
  * always reflect the post-reload state without needing a fresh scan.
  */
 @ApiStatus.Internal
@@ -119,7 +119,7 @@ public final class IsekaiQueryImpl implements IsekaiQuery {
 
     @Override
     public Optional<DensityFunction> getVanillaDensityFunction(ResourceKey<DensityFunction> key) {
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = IsekaiPlatforms.get().currentServer();
         if (server == null) return Optional.empty();
         return server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION)
                 .get(key).map(net.minecraft.core.Holder::value);
@@ -127,7 +127,7 @@ public final class IsekaiQueryImpl implements IsekaiQuery {
 
     @Override
     public Optional<NoiseGeneratorSettings> getVanillaNoiseSettings(ResourceKey<NoiseGeneratorSettings> key) {
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = IsekaiPlatforms.get().currentServer();
         if (server == null) return Optional.empty();
         return server.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS)
                 .get(key).map(net.minecraft.core.Holder::value);

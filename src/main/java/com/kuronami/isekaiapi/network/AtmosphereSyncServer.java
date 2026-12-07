@@ -1,57 +1,34 @@
 package com.kuronami.isekaiapi.network;
 
-import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.Isekai;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Pushes the active {@code client_atmosphere} to each connected client.
  *
- * <ul>
- *   <li>{@link OnDatapackSyncEvent} — fires on login and after every datapack reload, which is
- *       exactly when the server-side worldshape registry changes.</li>
- *   <li>{@link PlayerEvent.PlayerChangedDimensionEvent} — the payload is scoped to one
- *       dimension, so a player crossing into another one gets the new bands.</li>
- *   <li>{@link PlayerEvent.PlayerRespawnEvent} — respawning in another dimension does not
- *       fire the dimension-change event.</li>
- * </ul>
+ * <p>The three triggers live in the loader's event adapter
+ * ({@code platform.neoforge.NeoForgeAtmosphereEvents}): a datapack sync (login and every
+ * {@code /reload}, exactly when the server-side worldshape registry changes), a dimension change
+ * (the payload is scoped to one dimension, so a player crossing into another one gets the new
+ * bands), and a respawn (respawning in another dimension does not fire a dimension-change event).
+ * This class keeps only the loader-neutral send, so the same three triggers can be wired to
+ * another loader's events without touching the payload.
  *
- * <p>A client that never registered the optional channel (vanilla, or NeoForge without Isekai
- * API) is skipped; it keeps vanilla colours and its connection is unaffected.
+ * <p>A client that never registered the optional channel (vanilla, or a loader without Isekai
+ * API) is skipped by the platform; it keeps vanilla colours and its connection is unaffected.
  * @since 3.0.0
  */
 @ApiStatus.Internal
-@EventBusSubscriber(modid = IsekaiApi.MODID)
 public final class AtmosphereSyncServer {
 
     private AtmosphereSyncServer() {}
 
-    @SubscribeEvent
-    public static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(AtmosphereSyncServer::sync);
-    }
-
-    @SubscribeEvent
-    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) sync(player);
-    }
-
-    /** Respawning in another dimension (death, leaving the End) does not fire a dimension change. */
-    @SubscribeEvent
-    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) sync(player);
-    }
-
-    private static void sync(ServerPlayer player) {
+    /** Sends the current atmosphere to one player, skipping clients without the channel. */
+    public static void sync(ServerPlayer player) {
         if (player.connection == null) return;
-        if (!player.connection.hasChannel(AtmosphereSyncPayload.TYPE)) return;
-        PacketDistributor.sendToPlayer(player,
+        IsekaiPlatforms.get().sendAtmosphereSync(player,
                 AtmosphereSyncPayload.of(player.serverLevel().dimension(), Isekai.remap()));
     }
 }

@@ -2,6 +2,7 @@ package com.kuronami.isekaiapi.impl;
 
 import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
+import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -208,7 +208,7 @@ public final class CarverScope {
 
     /** {@code null} when the answer is not knowable yet (no server context). */
     private static @Nullable Boolean resolveHookable(ResourceKey<Level> dimension) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = IsekaiPlatforms.get().currentServer();
         if (server == null) return null;
         return server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM)
                 .get(ResourceKey.create(Registries.LEVEL_STEM, dimension.location()))

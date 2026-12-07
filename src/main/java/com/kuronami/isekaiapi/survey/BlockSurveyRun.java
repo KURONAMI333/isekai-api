@@ -21,10 +21,6 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -51,7 +47,6 @@ import org.jetbrains.annotations.ApiStatus;
  * still pending when the server stops is dropped.
  */
 @ApiStatus.Internal
-@EventBusSubscriber(modid = IsekaiApi.MODID)
 public final class BlockSurveyRun {
 
     /**
@@ -155,9 +150,12 @@ public final class BlockSurveyRun {
         return biomes.contains(biome);
     }
 
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
-        List<BlockSurveyRun> runs = RUNS.get(event.getServer());
+    /**
+     * Advances every queued run once. Called at the end of each server tick by the loader's event
+     * adapter; loader-neutral so another loader's adapter can call the same method.
+     */
+    public static void tick(MinecraftServer server) {
+        List<BlockSurveyRun> runs = RUNS.get(server);
         if (runs == null) {
             return;
         }
@@ -167,13 +165,13 @@ public final class BlockSurveyRun {
             }
         }
         if (runs.isEmpty()) {
-            RUNS.remove(event.getServer());
+            RUNS.remove(server);
         }
     }
 
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
-        RUNS.remove(event.getServer());
+    /** Drops every queued run when the server stops. Called by the loader's event adapter. */
+    public static void onServerStopped(MinecraftServer server) {
+        RUNS.remove(server);
     }
 
     /** Returns {@code true} when this run is finished and should be dropped. */
