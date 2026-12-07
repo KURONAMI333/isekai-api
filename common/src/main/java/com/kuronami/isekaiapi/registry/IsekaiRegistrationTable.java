@@ -147,6 +147,7 @@ public final class IsekaiRegistrationTable {
         registrar.register(Registries.BIOME_SOURCE, "rule", IsekaiBiomeSources.RULE);
         registrar.register(Registries.BIOME_SOURCE, "climate_zones", IsekaiBiomeSources.CLIMATE_ZONES);
         registrar.register(Registries.BIOME_SOURCE, "override", IsekaiBiomeSources.OVERRIDE);
+        registrar.register(Registries.BIOME_SOURCE, "coexistence", IsekaiBiomeSources.COEXISTENCE);
 
         registrar.register(Registries.TRUNK_PLACER_TYPE, "leaning", IsekaiTreePlacers.LEANING);
         registrar.register(Registries.TRUNK_PLACER_TYPE, "curved", IsekaiTreePlacers.CURVED);

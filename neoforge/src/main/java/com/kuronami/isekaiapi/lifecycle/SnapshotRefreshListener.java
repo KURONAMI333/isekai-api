@@ -50,7 +50,10 @@ public final class SnapshotRefreshListener implements PreparableReloadListener {
     private void rebuild() {
         var server = IsekaiPlatforms.get().currentServer();
         if (server == null) {
-            IsekaiApi.LOGGER.warn("[Isekai] reload-time snapshot rebuild skipped: no server context");
+            // Normal on the first datapack load of a boot: this listener runs
+            // before the platform can name a server, and the server-start
+            // scan publishes the snapshot right after.
+            IsekaiApi.LOGGER.debug("[Isekai] reload-time snapshot rebuild skipped: no server context");
             return;
         }
         IsekaiApi.LOGGER.info("[Isekai] datapack reload: rebuilding VanillaRuleSnapshot");

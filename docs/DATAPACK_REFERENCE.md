@@ -1293,6 +1293,98 @@ The 2-file floating-island world in [`examples/1_shape/floating_island/`](../exa
 
 ---
 
+## Coexistence injections — editing a dimension that already exists
+
+Worldshapes replace a dimension's generation. Injections instead ask an <em>existing</em>
+dimension to accept one small edit: a surface rule prepended to its own, terrain raised by a
+constant, one biome forced inside a box, climate rows appended to its biome source. Nothing
+runs unless a declaration names the dimension, so a datapack with only injections composes
+with vanilla (and with any other mod's dimension) instead of replacing it.
+
+Declare them as datapack JSON under `data/<ns>/isekai/injection/*.json` (one declaration per
+file), or from Java through `Isekai.injections().register(id, declaration)`. Every variant
+carries the same three fields: `dimensions` (dimension keys; empty applies nowhere),
+`priority` (default `0`, lower runs first, ties break by declaration id), and `predicate`
+(see below). With no active declarations the layer is a strict no-op — vanilla worldgen is
+left exactly as loaded.
+
+| Type (`"type"`) | Fields beyond the common three | Effect |
+|---|---|---|
+| `isekai_api:add_surface_rule` | `placement` (`prepend`\|`append`), `rule` (surface rule) | Add one surface rule before/after the dimension's own rule. Prepended rules are tried first. |
+| `isekai_api:wrap_noise_router` | `target` (one of the 15 router fields, e.g. `final_density`), `operation` (`add`\|`multiply`\|`min`\|`max`\|`replace`), `function` (density) | Combine one router field with a density function; the other fourteen fields are untouched. |
+| `isekai_api:force_placement` | `replacement` (biome), `zone` (optional, default `always`) | Inside the zone the replacement biome always wins, whatever the base source answered. |
+| `isekai_api:replace_partially` | `targets` (biome selection), `replacement`, `zone` (optional) | Where the base biome matches `targets` <em>and</em> the zone holds, answer `replacement`. |
+| `isekai_api:replace_fully` | `targets`, `replacement` | Every occurrence of the selected biomes becomes `replacement`. |
+| `isekai_api:add_points` | `points`: `[{point, biome}]` (vanilla climate point + biome) | Append climate rows to the dimension's multi-noise source and rebuild its lookup index. |
+
+```jsonc
+// data/<ns>/isekai/injection/sandstone_cap.json — sandstone over the surface above y=60
+{
+  "type": "isekai_api:add_surface_rule",
+  "dimensions": ["minecraft:overworld"],
+  "placement": "prepend",
+  "rule": {
+    "type": "minecraft:condition",
+    "if_true": {
+      "type": "minecraft:y_above", "add_stone_depth": false,
+      "anchor": { "absolute": 60 }, "surface_depth_multiplier": 2
+    },
+    "then_run": { "type": "minecraft:block", "result_state": { "Name": "minecraft:smooth_sandstone" } }
+  }
+}
+```
+
+```jsonc
+// data/<ns>/isekai/injection/raise.json — terrain a touch higher, everywhere in the overworld
+{ "type": "isekai_api:wrap_noise_router", "dimensions": ["minecraft:overworld"],
+  "target": "final_density", "operation": "add", "function": 0.03 }
+```
+
+```jsonc
+// data/<ns>/isekai/injection/mushroom_patch.json — a 3x3-chunk mushroom-fields patch at the origin
+{ "type": "isekai_api:force_placement", "dimensions": ["minecraft:overworld"],
+  "replacement": "minecraft:mushroom_fields",
+  "zone": { "type": "isekai_api:chunk_box", "min_chunk_x": 0, "max_chunk_x": 2, "min_chunk_z": 0, "max_chunk_z": 2 } }
+```
+
+Surface-rule additions and router wraps for one dimension compose into a single rebuilt
+noise settings, and the dimension's original settings key is preserved — an injected vanilla
+dimension keeps its stable (non-experimental) verdict.
+
+### Load predicates (`predicate`)
+
+A predicate is evaluated once at server start; a declaration whose predicate does not hold
+is skipped entirely. `isekai_api:always` (the default), `isekai_api:mod_loaded`
+(`{mod_id}`), `isekai_api:not` (`{predicate}`), `isekai_api:and` / `isekai_api:or`
+(`{predicates}`).
+
+### Two `add_points` behaviours to know
+
+- **TerraBlender loaded → skipped.** TerraBlender searches its own tree over the shared
+  preset, so extending the parameter list would leave two indexes disagreeing. The applier
+  logs a warning and skips every `add_points` declaration; surface rules and router wraps in
+  the same pack still apply. `/isekai validate injections` repeats the warning.
+- **Shared preset → wider reach.** When the dimension's source draws from a shared preset
+  (the vanilla dimensions do), the preset's own table grows — every dimension using that
+  preset sees the new points, not only the named one. The applier logs this at apply time.
+
+### Checking declarations and biomes
+
+```
+/isekai validate injections            # every registered declaration vs the live registries
+/isekai validate biome <namespace>     # per-biome checks for one namespace ("all" = every non-vanilla biome)
+```
+
+`validate injections` reports missing replacement/point biomes (ERROR), missing dimensions
+(WARN), declarations with no dimensions (WARN), the TerraBlender `add_points` skip (WARN),
+and `add_points` on a shared vanilla preset (WARN). `validate biome` checks each biome's
+feature-table length (one list per `GenerationStep.Decoration`, 11 in 1.21.1), placed-feature
+/ carver / spawner-entity references, membership in `#minecraft:is_overworld` /
+`#minecraft:is_nether` / `#minecraft:is_end` (WARN when in none), and extreme climate values
+(temperature outside `[-2.0, 3.0]`, downfall outside `[0.0, 1.0]` — WARN).
+
+---
+
 ## Validating a dimension — `/isekai validate dimension <id>`
 
 Prints one line per check, including `spawn OK`/`WARN`/`ERROR`/`SKIP` for a dimension with a

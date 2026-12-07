@@ -1,7 +1,9 @@
 package com.kuronami.isekaiapi.command.sub;
 
 import com.kuronami.isekaiapi.IsekaiApi;
+import com.kuronami.isekaiapi.validation.BiomeDiagnostics;
 import com.kuronami.isekaiapi.validation.DimensionDiagnostics;
+import com.kuronami.isekaiapi.validation.InjectionDiagnostics;
 import com.kuronami.isekaiapi.validation.IsekaiValidator;
 import com.kuronami.isekaiapi.validation.WoodAuditFinding;
 import com.kuronami.isekaiapi.validation.WoodAuditReport;
@@ -28,6 +30,11 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code LevelStem} profile and the worldshape currently registered for it (build height,
  * sea level, {@code applies_to}, skipped features, structure-exclusion scope). Exit code is
  * 0 when there is at least one error.
+ *
+ * <p>{@code /isekai validate biome <namespace>} — biome diagnosis (feature-table length,
+ * registry references, vanilla dimension tags, extreme climate values) for one namespace,
+ * or every non-vanilla biome for {@code all}. {@code /isekai validate injections} — every
+ * registered coexistence-layer declaration checked against the live registries.
  */
 @ApiStatus.Internal
 public final class ValidateCommand {
@@ -44,6 +51,12 @@ public final class ValidateCommand {
                                         builder))
                                 .executes(ctx -> validateDimension(ctx.getSource(),
                                         ResourceLocationArgument.getId(ctx, "dimension")))))
+                .then(Commands.literal("biome")
+                        .then(Commands.argument("namespace", StringArgumentType.word())
+                                .executes(ctx -> validateBiome(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "namespace")))))
+                .then(Commands.literal("injections")
+                        .executes(ctx -> validateInjections(ctx.getSource())))
                 .then(Commands.argument("namespace", StringArgumentType.word()).executes(ctx -> {
                     String ns = StringArgumentType.getString(ctx, "namespace");
                     var rm = ctx.getSource().getServer().getResourceManager();
@@ -100,6 +113,46 @@ public final class ValidateCommand {
         for (var issue : report.issues()) {
             Component line = Component.literal("  [" + issue.severity() + "] " + issue.message());
             if (issue.severity() == DimensionDiagnostics.Severity.ERROR) {
+                source.sendFailure(line);
+            } else {
+                source.sendSuccess(() -> line, false);
+            }
+        }
+        return report.isOk() ? 1 : 0;
+    }
+
+    private static int validateBiome(CommandSourceStack source, String namespace) {
+        var report = BiomeDiagnostics.validate(source.getServer(), namespace);
+
+        source.sendSuccess(() -> Component.literal(String.format(
+                "Biomes in %s: %d checked, %d error(s), %d warning(s), %d info",
+                namespace, report.biomesChecked(),
+                report.count(BiomeDiagnostics.Severity.ERROR),
+                report.count(BiomeDiagnostics.Severity.WARN),
+                report.count(BiomeDiagnostics.Severity.INFO))), false);
+        for (var issue : report.issues()) {
+            Component line = Component.literal("  [" + issue.severity() + "] " + issue.message());
+            if (issue.severity() == BiomeDiagnostics.Severity.ERROR) {
+                source.sendFailure(line);
+            } else {
+                source.sendSuccess(() -> line, false);
+            }
+        }
+        return report.isOk() ? 1 : 0;
+    }
+
+    private static int validateInjections(CommandSourceStack source) {
+        var report = InjectionDiagnostics.validate(source.getServer());
+
+        source.sendSuccess(() -> Component.literal(String.format(
+                "Injections: %d declaration(s), %d error(s), %d warning(s), %d info",
+                report.declarationsChecked(),
+                report.count(InjectionDiagnostics.Severity.ERROR),
+                report.count(InjectionDiagnostics.Severity.WARN),
+                report.count(InjectionDiagnostics.Severity.INFO))), false);
+        for (var issue : report.issues()) {
+            Component line = Component.literal("  [" + issue.severity() + "] " + issue.message());
+            if (issue.severity() == InjectionDiagnostics.Severity.ERROR) {
                 source.sendFailure(line);
             } else {
                 source.sendSuccess(() -> line, false);

@@ -1,0 +1,170 @@
+package com.kuronami.isekaiapi.biome;
+
+import com.google.gson.JsonObject;
+import com.kuronami.isekaiapi.api.biome.BiomeScaffoldSpec;
+import com.kuronami.isekaiapi.api.biome.BiomeScaffolder;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The scaffold renderer: generated JSON must be loadable vanilla 1.21.1
+ * biome data — full feature-table length, every mob category present — and
+ * must survive a round-trip through {@link Biome#DIRECT_CODEC} with its
+ * climate and generation rows intact.
+ */
+class BiomeScaffolderTest {
+
+    @BeforeAll
+    static void boot() {
+        Bootstrap.bootStrap();
+    }
+
+    private static Biome decode(JsonObject json) {
+        // RegistryOps so placed-feature / carver holders resolve against vanilla.
+        var ops = net.minecraft.resources.RegistryOps.create(JsonOps.INSTANCE,
+                net.minecraft.data.registries.VanillaRegistries.createLookup());
+        return Biome.DIRECT_CODEC.parse(ops, json)
+                .getOrThrow(msg -> new AssertionError("generated biome JSON did not decode: " + msg));
+    }
+
+    @Test
+    void overworldLikeTemplateRendersFullLengthTables() {
+        JsonObject json = BiomeScaffolder.toJson(
+                BiomeScaffoldSpec.overworldLike(0.8F, 0.4F, 7907327, 12638463, 4159204, 329011));
+
+        // 11 decoration steps (incl. TOP_LAYER_MODIFICATION), all empty here.
+        assertEquals(GenerationStep.Decoration.values().length, json.getAsJsonArray("features").size());
+        assertEquals(11, GenerationStep.Decoration.values().length);
+        for (var step : json.getAsJsonArray("features")) {
+            assertEquals(0, step.getAsJsonArray().size());
+        }
+
+        // Every mob category is a key, each with an empty row list.
+        JsonObject spawners = json.getAsJsonObject("spawners");
+        for (MobCategory category : MobCategory.values()) {
+            assertTrue(spawners.has(category.getSerializedName()),
+                    "spawners must carry category " + category.getSerializedName());
+            assertEquals(0, spawners.getAsJsonArray(category.getSerializedName()).size());
+        }
+        assertEquals(Set.of("monster", "creature", "ambient", "axolotls",
+                        "underground_water_creature", "water_creature", "water_ambient", "misc"),
+                spawners.keySet().stream().collect(java.util.stream.Collectors.toSet()));
+
+        assertEquals(0.8F, json.get("temperature").getAsFloat(), 0.0F);
+        assertEquals(0.4F, json.get("downfall").getAsFloat(), 0.0F);
+        assertTrue(json.get("has_precipitation").getAsBoolean());
+        assertEquals("none", json.get("temperature_modifier").getAsString());
+    }
+
+    @Test
+    void emptyTemplateDecodesThroughVanillaCodec() {
+        JsonObject json = BiomeScaffolder.toJson(BiomeScaffoldSpec.empty(1.2F, 0.9F));
+        Biome biome = decode(json);
+
+        assertEquals(1.2F, biome.getBaseTemperature(), 0.0F);
+        assertTrue(biome.hasPrecipitation());
+        assertEquals(GenerationStep.Decoration.values().length,
+                biome.getGenerationSettings().features().size());
+        assertEquals(0, biome.getSkyColor());
+        assertEquals(0, biome.getFogColor());
+    }
+
+    @Test
+    void builderRowsSurviveDecode() {
+        var spec = BiomeScaffoldSpec.builder()
+                .hasPrecipitation(false)
+                .temperature(-0.5F)
+                .temperatureModifier(Biome.TemperatureModifier.FROZEN)
+                .downfall(0.2F)
+                .skyColor(100)
+                .fogColor(200)
+                .waterColor(300)
+                .waterFogColor(400)
+                .grassColorOverride(500)
+                .foliageColorOverride(600)
+                .carver(GenerationStep.Carving.AIR, ResourceLocation.parse("minecraft:cave"))
+                .feature(GenerationStep.Decoration.UNDERGROUND_ORES,
+                        ResourceLocation.parse("minecraft:ore_iron_upper"))
+                .feature(GenerationStep.Decoration.TOP_LAYER_MODIFICATION,
+                        ResourceLocation.parse("minecraft:freeze_top_layer"))
+                .spawner(MobCategory.MONSTER, new BiomeScaffoldSpec.SpawnEntry(
+                        ResourceLocation.parse("minecraft:zombie"), 95, 1, 4))
+                .spawnCost(ResourceLocation.parse("minecraft:zombie"), 1.0, 0.5)
+                .build();
+
+        JsonObject json = BiomeScaffolder.toJson(spec);
+        assertEquals("frozen", json.get("temperature_modifier").getAsString());
+        assertEquals(500, json.getAsJsonObject("effects").get("grass_color").getAsInt());
+        assertEquals(600, json.getAsJsonObject("effects").get("foliage_color").getAsInt());
+        assertEquals(List.of("minecraft:cave"),
+                json.getAsJsonObject("carvers").getAsJsonArray("air").asList()
+                        .stream().map(e -> e.getAsString()).toList());
+
+        Biome biome = decode(json);
+        assertFalse(biome.hasPrecipitation());
+        assertEquals(-0.5F, biome.getBaseTemperature(), 0.0F);
+        assertEquals(100, biome.getSkyColor());
+        assertEquals(200, biome.getFogColor());
+        assertEquals(500, biome.getSpecialEffects().getGrassColorOverride().orElseThrow());
+        assertEquals(600, biome.getSpecialEffects().getFoliageColorOverride().orElseThrow());
+
+        var features = biome.getGenerationSettings().features();
+        assertEquals(GenerationStep.Decoration.values().length, features.size());
+        var oreStep = features.get(GenerationStep.Decoration.UNDERGROUND_ORES.ordinal());
+        assertEquals(1, oreStep.size());
+        assertEquals(ResourceLocation.parse("minecraft:ore_iron_upper"),
+                oreStep.get(0).unwrapKey().orElseThrow().location());
+        var topStep = features.get(GenerationStep.Decoration.TOP_LAYER_MODIFICATION.ordinal());
+        assertEquals(1, topStep.size());
+
+        var carvers = biome.getGenerationSettings().getCarvers(GenerationStep.Carving.AIR);
+        assertEquals(1, java.util.stream.StreamSupport.stream(carvers.spliterator(), false).count());
+
+        var zombieRows = biome.getMobSettings().getMobs(MobCategory.MONSTER);
+        assertEquals(1, zombieRows.unwrap().size());
+        var zombie = zombieRows.unwrap().get(0);
+        assertEquals(ResourceLocation.parse("minecraft:zombie"),
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(zombie.type));
+        assertEquals(95, zombie.getWeight().asInt());
+        assertEquals(1, zombie.minCount);
+        assertEquals(4, zombie.maxCount);
+
+        var cost = biome.getMobSettings().getMobSpawnCost(zombie.type);
+        assertEquals(1.0, cost.energyBudget(), 0.0);
+        assertEquals(0.5, cost.charge(), 0.0);
+    }
+
+    @Test
+    void unsetStepsPadToFullLengthInsteadOfShortening() {
+        // Only the last step is filled; the renderer must still emit all 11
+        // arrays so the positional table lines up with vanilla's steps.
+        var spec = BiomeScaffoldSpec.builder()
+                .feature(GenerationStep.Decoration.TOP_LAYER_MODIFICATION,
+                        ResourceLocation.parse("minecraft:freeze_top_layer"))
+                .build();
+        var features = BiomeScaffolder.toJson(spec).getAsJsonArray("features");
+        assertEquals(11, features.size());
+        assertEquals(0, features.get(0).getAsJsonArray().size());
+        assertEquals(1, features.get(10).getAsJsonArray().size());
+    }
+
+    @Test
+    void spawnEntryRejectsInvertedPackRange() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new BiomeScaffoldSpec.SpawnEntry(
+                        ResourceLocation.parse("minecraft:zombie"), 10, 5, 1));
+    }
+}

@@ -22,6 +22,19 @@ and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMP
   byte-for-byte unchanged. Surface rules and router wraps compose into a single rebuilt
   noise settings per dimension, and the original settings key is preserved, so injected
   vanilla dimensions keep their stable (non-experimental) verdict.
+- **Biome skeletons (`BiomeScaffoldSpec` / `BiomeScaffolder`).** A theme-neutral spec —
+  climate, colours, carvers, per-step features, spawners, spawn costs — rendered as a
+  standard vanilla 1.21.1 biome JSON document (full 11-step feature table and every mob
+  category always present), ready for a consumer's datapack or datagen tool to write out
+  and fill. Minimal templates: `overworldLike(...)` and `empty(...)`.
+- **`/isekai validate biome <namespace>`** — per-biome diagnosis: feature-table length,
+  placed-feature/carver/spawner references, vanilla dimension-tag membership
+  (`is_overworld` / `is_nether` / `is_end`), and extreme climate values. `all` covers
+  every non-vanilla biome.
+- **`/isekai validate injections`** — every registered coexistence declaration checked
+  against the live registries: missing replacement/point biomes and dimensions, the
+  warning that `add_points` is skipped while TerraBlender is loaded, and the shared-preset
+  note for `add_points` on a vanilla dimension.
 
 ## [3.1.0] — Unreleased
 

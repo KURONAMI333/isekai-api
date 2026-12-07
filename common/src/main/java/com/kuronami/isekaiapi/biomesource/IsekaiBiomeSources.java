@@ -21,6 +21,12 @@ import org.jetbrains.annotations.ApiStatus;
  *       {@link ClimateZonesBiomeSource}.</li>
  *   <li>{@code isekai_api:override} — replaces the biome inside zone footprints of another
  *       source, delegating everything else to it. See {@link OverrideBiomeSource}.</li>
+ *   <li>{@code isekai_api:coexistence} — the runtime wrapper the injection applier installs
+ *       for biome-replacement declarations. Registered so the wrapped source encodes
+ *       through {@link BiomeSource#CODEC} (world-settings saves) instead of logging an
+ *       unregistered-holder error; entries are runtime state and are rebuilt by the
+ *       applier on every start. See
+ *       {@link com.kuronami.isekaiapi.impl.injection.CoexistenceBiomeSource}.</li>
  * </ul>
  */
 @ApiStatus.Internal
@@ -34,6 +40,9 @@ public final class IsekaiBiomeSources {
 
     public static final Supplier<MapCodec<? extends BiomeSource>> OVERRIDE =
             () -> OverrideBiomeSource.CODEC;
+
+    public static final Supplier<MapCodec<? extends BiomeSource>> COEXISTENCE =
+            () -> com.kuronami.isekaiapi.impl.injection.CoexistenceBiomeSource.CODEC;
 
     private IsekaiBiomeSources() {}
 }

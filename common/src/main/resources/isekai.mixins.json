@@ -6,6 +6,7 @@
   "refmap": "isekai.refmap.json",
   "mixins": [
     "BeehiveDecoratorEmptyLogsMixin",
+    "BiomeClimateAccessor",
     "ChunkGeneratorBiomeSourceAccessor",
     "ChunkGeneratorDecorationMixin",
     "ClimateParameterListAccessor",
