@@ -1,0 +1,34 @@
+{
+  "required": true,
+  "package": "com.kuronami.isekaiapi.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "minVersion": "0.8.5",
+  "mixins": [
+    "BeehiveDecoratorEmptyLogsMixin",
+    "BiomeClimateAccessor",
+    "BiomeSourceAccessor",
+    "ChunkGeneratorBiomeSourceAccessor",
+    "ChunkGeneratorDecorationMixin",
+    "ClimateParameterListAccessor",
+    "ConfiguredFeatureBuildHeightMixin",
+    "HolderReferenceInvoker",
+    "MultiNoiseBiomeSourceAccessor",
+    "NaturalSpawnerChunkGenerationMixin",
+    "NaturalSpawnerMobsAtMixin",
+    "NoiseBasedChunkGeneratorCarverMixin",
+    "NoiseBasedChunkGeneratorSettingsMixin",
+    "PlacedFeatureScopeMixin",
+    "ProtoChunkDimensionMixin",
+    "StructureFindValidGenerationPointMixin",
+    "WorldDimensionsInvoker",
+    "WorldDimensionsStabilityMixin",
+    "WorldGenSettingsEncodeMixin"
+  ],
+  "client": [
+    "ClientLevelSkyColorMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

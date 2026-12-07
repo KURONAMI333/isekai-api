@@ -1,0 +1,13 @@
+plugins {
+    // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+    // 1.16.3 は MC 26.x (難読化解除) を mappings 宣言なしでビルドできる検証済み版
+    id 'net.fabricmc.fabric-loom' version '1.16.3' apply false
+}
+
+// Single source of truth for the published coordinates: every subproject shares
+// the root gradle.properties mod_version / mod_group_id.
+subprojects {
+    group = rootProject.property('mod_group_id')
+    version = rootProject.property('mod_version')
+}

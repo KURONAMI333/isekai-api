@@ -1,0 +1,198 @@
+{
+  "sea_level": -64,
+  "disable_mob_generation": false,
+  "aquifers_enabled": false,
+  "ore_veins_enabled": false,
+  "legacy_random_source": false,
+  "default_block": {
+    "Name": "minecraft:stone"
+  },
+  "default_fluid": {
+    "Name": "minecraft:water",
+    "Properties": {
+      "level": "0"
+    }
+  },
+  "noise": {
+    "min_y": -64,
+    "height": 384,
+    "size_horizontal": 1,
+    "size_vertical": 2
+  },
+  "spawn_target": [],
+  "surface_rule": {
+    "type": "isekai_api:vanilla_overworld_surface"
+  },
+  "noise_router": {
+    "barrier": "minecraft:zero",
+    "fluid_level_floodedness": "minecraft:zero",
+    "fluid_level_spread": "minecraft:zero",
+    "lava": "minecraft:zero",
+    "temperature": "minecraft:zero",
+    "vegetation": "minecraft:zero",
+    "continents": "minecraft:overworld/continents",
+    "erosion": "minecraft:overworld/erosion",
+    "depth": "minecraft:overworld/depth",
+    "ridges": "minecraft:overworld/ridges",
+    "initial_density_without_jaggedness": {
+      "type": "isekai_api:squeeze",
+      "argument": {
+        "type": "minecraft:interpolated",
+        "argument": {
+          "type": "minecraft:blend_density",
+          "argument": {
+            "type": "isekai_api:band_density",
+            "active_min_y": 50,
+            "active_max_y": 200,
+            "gradient_width": 30,
+            "noise": {
+              "type": "isekai_api:blended_noise",
+              "size_xz": 320,
+              "size_y": 240
+            }
+          }
+        }
+      }
+    },
+    "final_density": {
+      "type": "isekai_api:squeeze",
+      "argument": {
+        "type": "minecraft:interpolated",
+        "argument": {
+          "type": "minecraft:blend_density",
+          "argument": {
+            "type": "isekai_api:band_density",
+            "active_min_y": 50,
+            "active_max_y": 200,
+            "gradient_width": 30,
+            "noise": {
+              "type": "isekai_api:blended_noise",
+              "size_xz": 320,
+              "size_y": 240
+            }
+          }
+        }
+      }
+    },
+    "vein_toggle": "minecraft:zero",
+    "vein_ridged": "minecraft:zero",
+    "vein_gap": "minecraft:zero",
+    "preliminary_surface_level": {
+      "type": "minecraft:find_top_surface",
+      "cell_height": 8,
+      "density": {
+        "type": "minecraft:add",
+        "argument1": -0.390625,
+        "argument2": {
+          "type": "minecraft:add",
+          "argument1": 0.1171875,
+          "argument2": {
+            "type": "minecraft:mul",
+            "argument1": {
+              "type": "minecraft:y_clamped_gradient",
+              "from_value": 0.0,
+              "from_y": -64,
+              "to_value": 1.0,
+              "to_y": -40
+            },
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": -0.1171875,
+              "argument2": {
+                "type": "minecraft:add",
+                "argument1": -0.078125,
+                "argument2": {
+                  "type": "minecraft:mul",
+                  "argument1": {
+                    "type": "minecraft:y_clamped_gradient",
+                    "from_value": 1.0,
+                    "from_y": 240,
+                    "to_value": 0.0,
+                    "to_y": 256
+                  },
+                  "argument2": {
+                    "type": "minecraft:add",
+                    "argument1": 0.078125,
+                    "argument2": {
+                      "type": "minecraft:clamp",
+                      "input": {
+                        "type": "minecraft:add",
+                        "argument1": -0.703125,
+                        "argument2": {
+                          "type": "minecraft:mul",
+                          "argument1": 4.0,
+                          "argument2": {
+                            "type": "minecraft:quarter_negative",
+                            "argument": {
+                              "type": "minecraft:mul",
+                              "argument1": {
+                                "type": "minecraft:add",
+                                "argument1": {
+                                  "type": "minecraft:y_clamped_gradient",
+                                  "from_value": 1.5,
+                                  "from_y": -64,
+                                  "to_value": -1.5,
+                                  "to_y": 320
+                                },
+                                "argument2": {
+                                  "type": "minecraft:cache_2d",
+                                  "argument": "minecraft:overworld/offset"
+                                }
+                              },
+                              "argument2": {
+                                "type": "minecraft:cache_2d",
+                                "argument": "minecraft:overworld/factor"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "max": 64.0,
+                      "min": -64.0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "lower_bound": -64,
+      "upper_bound": {
+        "type": "minecraft:clamp",
+        "input": {
+          "type": "minecraft:add",
+          "argument1": 128.0,
+          "argument2": {
+            "type": "minecraft:mul",
+            "argument1": -128.0,
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": {
+                "type": "minecraft:mul",
+                "argument1": 0.2734375,
+                "argument2": {
+                  "type": "minecraft:invert",
+                  "argument": {
+                    "type": "minecraft:cache_2d",
+                    "argument": "minecraft:overworld/factor"
+                  }
+                }
+              },
+              "argument2": {
+                "type": "minecraft:mul",
+                "argument1": -1.0,
+                "argument2": {
+                  "type": "minecraft:cache_2d",
+                  "argument": "minecraft:overworld/offset"
+                }
+              }
+            }
+          }
+        },
+        "max": 320.0,
+        "min": -40.0
+      }
+    }
+  }
+}
