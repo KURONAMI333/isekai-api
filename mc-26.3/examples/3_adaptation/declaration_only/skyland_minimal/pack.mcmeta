@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Isekai example: minimal skyland (overworld y=100..200)",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

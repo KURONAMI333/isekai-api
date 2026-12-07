@@ -1,0 +1,147 @@
+{
+  "type": "minecraft:tree",
+  "ignore_vines": true,
+  "force_dirt": false,
+  "decorators": [
+    {
+      "type": "isekai_api:broken_top",
+      "count": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 1,
+        "max_inclusive": 2
+      },
+      "fill_provider": {
+        "type": "minecraft:weighted",
+        "entries": [
+          {
+            "data": {
+              "id": "minecraft:basalt",
+              "properties": {
+                "axis": "y"
+              }
+            },
+            "weight": 1
+          },
+          {
+            "data": "minecraft:blackstone",
+            "weight": 1
+          }
+        ]
+      },
+      "fill_chance": 0.45
+    },
+    {
+      "type": "isekai_api:branch_stubs",
+      "count": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 2,
+        "max_inclusive": 4
+      },
+      "length": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 1,
+        "max_inclusive": 2
+      },
+      "start_fraction": 0.35,
+      "upward_chance": 0.6
+    },
+    {
+      "type": "isekai_api:ground_patch",
+      "block_provider": {
+        "type": "minecraft:weighted",
+        "entries": [
+          {
+            "data": "minecraft:coarse_dirt",
+            "weight": 3
+          },
+          {
+            "data": "minecraft:blackstone",
+            "weight": 2
+          },
+          {
+            "data": "minecraft:soul_soil",
+            "weight": 1
+          }
+        ]
+      },
+      "radius": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 2,
+        "max_inclusive": 3
+      },
+      "chance": 0.8,
+      "mode": "replace"
+    }
+  ],
+  "dirt_provider": {
+    "type": "minecraft:simple",
+    "state": "minecraft:coarse_dirt"
+  },
+  "foliage_provider": {
+    "type": "minecraft:simple",
+    "state": {
+      "id": "minecraft:dark_oak_leaves",
+      "properties": {
+        "distance": "7",
+        "persistent": "false",
+        "waterlogged": "false"
+      }
+    }
+  },
+  "foliage_placer": {
+    "type": "isekai_api:none"
+  },
+  "minimum_size": {
+    "type": "minecraft:two_layers_feature_size",
+    "limit": 1,
+    "lower_size": 0,
+    "upper_size": 1
+  },
+  "trunk_placer": {
+    "type": "minecraft:straight_trunk_placer",
+    "base_height": 5,
+    "height_rand_a": 3,
+    "height_rand_b": 2
+  },
+  "trunk_provider": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": {
+          "id": "minecraft:dark_oak_log",
+          "properties": {
+            "axis": "y"
+          }
+        },
+        "weight": 3
+      },
+      {
+        "data": {
+          "id": "minecraft:basalt",
+          "properties": {
+            "axis": "y"
+          }
+        },
+        "weight": 1
+      }
+    ]
+  },
+  "below_trunk_provider": {
+    "type": "minecraft:rule_based",
+    "rules": [
+      {
+        "if_true": {
+          "type": "minecraft:not",
+          "predicate": {
+            "type": "minecraft:matching_block_tag",
+            "tag": "minecraft:cannot_replace_below_tree_trunk"
+          }
+        },
+        "then": {
+          "type": "minecraft:simple",
+          "state": "minecraft:dirt"
+        }
+      }
+    ]
+  }
+}

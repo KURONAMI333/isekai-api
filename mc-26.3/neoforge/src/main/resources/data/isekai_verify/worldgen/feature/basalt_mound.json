@@ -1,0 +1,27 @@
+{
+  "type": "isekai_api:cluster",
+  "block": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": {
+          "id": "minecraft:basalt",
+          "properties": {
+            "axis": "y"
+          }
+        },
+        "weight": 2
+      },
+      {
+        "data": "minecraft:blackstone",
+        "weight": 1
+      }
+    ]
+  },
+  "size": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 14,
+    "max_inclusive": 30
+  },
+  "can_replace_solid": false
+}

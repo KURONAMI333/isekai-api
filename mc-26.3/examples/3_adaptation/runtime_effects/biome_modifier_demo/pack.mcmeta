@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Isekai example: biome modifier that strips lakes from the desert (REMOVE phase demo)",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

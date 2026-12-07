@@ -1,0 +1,18 @@
+{
+  "type": "isekai_api:cluster",
+  "block": {
+    "type": "minecraft:simple",
+    "state": {
+      "id": "minecraft:bone_block",
+      "properties": {
+        "axis": "y"
+      }
+    }
+  },
+  "size": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 6,
+    "max_inclusive": 14
+  },
+  "can_replace_solid": false
+}

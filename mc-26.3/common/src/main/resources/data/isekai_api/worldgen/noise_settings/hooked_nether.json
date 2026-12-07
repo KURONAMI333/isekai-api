@@ -1,0 +1,57 @@
+{
+  "sea_level": 32,
+  "disable_mob_generation": false,
+  "legacy_random_source": true,
+  "default_block": "minecraft:netherrack",
+  "default_fluid": {
+    "id": "minecraft:lava",
+    "properties": {
+      "level": "0"
+    }
+  },
+  "noise": {
+    "min_y": 0,
+    "height": 128
+  },
+  "spawn_target": [],
+  "noise_router": {
+    "temperature": {
+      "type": "minecraft:noise",
+      "noise": "minecraft:temperature",
+      "shift_x": "minecraft:shift_x",
+      "shift_z": "minecraft:shift_z",
+      "xz_scale": 0.25,
+      "y_scale": 0.0
+    },
+    "vegetation": {
+      "type": "minecraft:noise",
+      "noise": "minecraft:vegetation",
+      "shift_x": "minecraft:shift_x",
+      "shift_z": "minecraft:shift_z",
+      "xz_scale": 0.25,
+      "y_scale": 0.0
+    },
+    "continents": 0.0,
+    "erosion": 0.0,
+    "depth": 0.0,
+    "ridges": 0.0,
+    "chunk_surface_level": 0.0,
+    "final_density": "isekai_api:hook/final_density_nether"
+  },
+  "material_rule": {
+    "type": "minecraft:sequence",
+    "sequence": [
+      {
+        "type": "isekai_api:worldshape_surface_top",
+        "dimension": "minecraft:the_nether"
+      },
+      {
+        "type": "isekai_api:vanilla_nether_surface"
+      },
+      {
+        "type": "isekai_api:worldshape_default_block",
+        "dimension": "minecraft:the_nether"
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "dimension": "minecraft:overworld",
+  "playable_range": {
+    "min_y": -64,
+    "max_y": 320,
+    "distribution": "uniform"
+  },
+  "surface_anchor": {
+    "type": "isekai_api:world_surface"
+  },
+  "ore_strategy": {
+    "type": "isekai_api:identity"
+  },
+  "structure_strategy": {
+    "type": "isekai_api:identity"
+  },
+  "mob_spawn_strategy": {
+    "type": "isekai_api:identity"
+  },
+  "default_structure_predicate": {
+    "type": "isekai_api:always"
+  },
+  "applies_to": {
+    "tags": [
+      "#minecraft:is_overworld"
+    ]
+  },
+  "atmosphere": {
+    "sky_color": 3486504,
+    "fog_color": 7240575
+  },
+  "content_overrides": {
+    "block_overrides": {
+      "surface_top": {
+        "minecraft:plains": "minecraft:light_gray_concrete",
+        "minecraft:forest": "minecraft:light_gray_concrete",
+        "minecraft:desert": "minecraft:light_gray_concrete",
+        "minecraft:savanna": "minecraft:light_gray_concrete",
+        "minecraft:jungle": "minecraft:light_gray_concrete",
+        "minecraft:taiga": "minecraft:light_gray_concrete",
+        "minecraft:snowy_plains": "minecraft:light_gray_concrete",
+        "minecraft:windswept_hills": "minecraft:light_gray_concrete"
+      },
+      "default_block": {
+        "minecraft:plains": "minecraft:diorite",
+        "minecraft:forest": "minecraft:diorite",
+        "minecraft:desert": "minecraft:diorite",
+        "minecraft:savanna": "minecraft:diorite",
+        "minecraft:jungle": "minecraft:diorite",
+        "minecraft:taiga": "minecraft:diorite",
+        "minecraft:snowy_plains": "minecraft:diorite",
+        "minecraft:windswept_hills": "minecraft:diorite"
+      }
+    }
+  },
+  "priority": 100
+}
