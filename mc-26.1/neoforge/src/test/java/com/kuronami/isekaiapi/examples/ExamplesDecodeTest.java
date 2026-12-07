@@ -333,7 +333,7 @@ class ExamplesDecodeTest {
     }
 
     @Test void examplePackMcmetaUse26Format() throws IOException {
-        // 26.2 data format is 107 (version.json data_major); pack.mcmeta must say so in
+        // 26.1.2 data format is 101 (version.json data_major); pack.mcmeta must say so in
         // min_format/max_format, not the pre-26.1 pack_format. A stale 48 still loads
         // (formats are accepted by range check) but misdeclares the pack's floor.
         List<Path> metas = new ArrayList<>();
@@ -350,9 +350,9 @@ class ExamplesDecodeTest {
                     f + ": still uses pack_format (26.x wants min_format/max_format)");
             assertTrue(pack.has("min_format") && pack.has("max_format"),
                     f + ": missing min_format/max_format");
-            assertTrue(pack.get("min_format").getAsInt() == 107
-                            && pack.get("max_format").getAsInt() == 107,
-                    f + ": expected 26.2 data format 107/107, got "
+            assertTrue(pack.get("min_format").getAsInt() == 101
+                            && pack.get("max_format").getAsInt() == 101,
+                    f + ": expected 26.1.2 data format 101/101, got "
                             + pack.get("min_format") + "/" + pack.get("max_format"));
         }
     }

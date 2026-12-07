@@ -16,7 +16,7 @@ public record MultiplyDF(DensityFunction a, DensityFunction b) implements Compos
     static final KeyDispatchDataCodec<MultiplyDF> KEY_CODEC = new KeyDispatchDataCodec<>(CODEC);
 
     @Override public double compute(FunctionContext ctx) { return a.compute(ctx) * b.compute(ctx); }
-    @Override public DensityFunction mapAll(Visitor v) { return new MultiplyDF(v.apply(a), v.apply(b)); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new MultiplyDF(a.mapAll(v), b.mapAll(v))); }
     @Override public double minValue() {
         double[] vals = { a.minValue() * b.minValue(), a.minValue() * b.maxValue(),
                 a.maxValue() * b.minValue(), a.maxValue() * b.maxValue() };

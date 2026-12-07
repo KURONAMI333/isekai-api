@@ -69,8 +69,8 @@ public record SlopedDensityDF(DensityFunction depthField, double factor,
 
     @Override
     public DensityFunction mapAll(Visitor v) {
-        return new SlopedDensityDF(v.apply(depthField), factor,
-                v.apply(baseNoise), v.apply(inner));
+        return v.apply(new SlopedDensityDF(depthField.mapAll(v), factor,
+                baseNoise.mapAll(v), inner.mapAll(v)));
     }
 
     @Override public double minValue() { return inner.minValue(); }

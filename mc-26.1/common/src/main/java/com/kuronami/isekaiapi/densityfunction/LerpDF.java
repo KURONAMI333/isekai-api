@@ -20,7 +20,7 @@ public record LerpDF(DensityFunction t, DensityFunction a, DensityFunction b) im
         double tv = t.compute(ctx); if (tv < 0) tv = 0; else if (tv > 1) tv = 1;
         return tv * b.compute(ctx) + (1.0 - tv) * a.compute(ctx);
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new LerpDF(v.apply(t), v.apply(a), v.apply(b)); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new LerpDF(t.mapAll(v), a.mapAll(v), b.mapAll(v))); }
     @Override public double minValue() { return Math.min(a.minValue(), b.minValue()); }
     @Override public double maxValue() { return Math.max(a.maxValue(), b.maxValue()); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

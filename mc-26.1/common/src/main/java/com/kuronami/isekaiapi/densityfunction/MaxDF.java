@@ -16,7 +16,7 @@ public record MaxDF(DensityFunction a, DensityFunction b) implements CompositeDe
     static final KeyDispatchDataCodec<MaxDF> KEY_CODEC = new KeyDispatchDataCodec<>(CODEC);
 
     @Override public double compute(FunctionContext ctx) { return Math.max(a.compute(ctx), b.compute(ctx)); }
-    @Override public DensityFunction mapAll(Visitor v) { return new MaxDF(v.apply(a), v.apply(b)); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new MaxDF(a.mapAll(v), b.mapAll(v))); }
     @Override public double minValue() { return Math.max(a.minValue(), b.minValue()); }
     @Override public double maxValue() { return Math.max(a.maxValue(), b.maxValue()); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

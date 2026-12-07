@@ -15,7 +15,7 @@ public record NegateDF(DensityFunction f) implements CompositeDensityFunction {
     static final KeyDispatchDataCodec<NegateDF> KEY_CODEC = new KeyDispatchDataCodec<>(CODEC);
 
     @Override public double compute(FunctionContext ctx) { return -f.compute(ctx); }
-    @Override public DensityFunction mapAll(Visitor v) { return new NegateDF(v.apply(f)); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new NegateDF(f.mapAll(v))); }
     @Override public double minValue() { return -f.maxValue(); }
     @Override public double maxValue() { return -f.minValue(); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

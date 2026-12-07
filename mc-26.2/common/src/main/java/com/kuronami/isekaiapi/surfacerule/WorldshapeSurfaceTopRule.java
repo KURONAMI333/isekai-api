@@ -97,7 +97,7 @@ public record WorldshapeSurfaceTopRule(ResourceKey<Level> dimension, SurfaceRule
             return new SurfaceRules.SurfaceRule() {
                 @Override
                 public @Nullable BlockState tryApply(int blockX, int blockY, int blockZ) {
-                    var biome = context.biome;
+                    var biome = context.getBiome(); // biome is reset to null on each updateY and filled lazily here
                     var key = biome.unwrapKey().orElse(null);
                     if (key == null) return null;
                     var worldshape = Isekai.remap()

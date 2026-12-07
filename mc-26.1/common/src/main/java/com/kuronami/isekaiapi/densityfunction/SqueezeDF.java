@@ -33,7 +33,7 @@ public record SqueezeDF(DensityFunction inner) implements CompositeDensityFuncti
 
     @Override
     public DensityFunction mapAll(Visitor v) {
-        return new SqueezeDF(v.apply(inner));
+        return v.apply(new SqueezeDF(inner.mapAll(v)));
     }
 
     @Override

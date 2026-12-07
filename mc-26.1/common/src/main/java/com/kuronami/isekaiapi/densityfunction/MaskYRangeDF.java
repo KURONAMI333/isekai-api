@@ -25,7 +25,7 @@ public record MaskYRangeDF(int ymin, int ymax, DensityFunction inside, DensityFu
         int y = ctx.blockY();
         return (y >= ymin && y <= ymax) ? inside.compute(ctx) : outside.compute(ctx);
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new MaskYRangeDF(ymin, ymax, v.apply(inside), v.apply(outside)); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new MaskYRangeDF(ymin, ymax, inside.mapAll(v), outside.mapAll(v))); }
     @Override public double minValue() { return Math.min(inside.minValue(), outside.minValue()); }
     @Override public double maxValue() { return Math.max(inside.maxValue(), outside.maxValue()); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

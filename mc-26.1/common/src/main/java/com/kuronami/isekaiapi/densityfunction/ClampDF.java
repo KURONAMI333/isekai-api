@@ -20,7 +20,7 @@ public record ClampDF(DensityFunction f, double min, double max) implements Comp
     @Override public double compute(FunctionContext ctx) {
         double v = f.compute(ctx); return v < min ? min : (v > max ? max : v);
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new ClampDF(v.apply(f), min, max); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new ClampDF(f.mapAll(v), min, max)); }
     @Override public double minValue() { return Math.max(min, f.minValue()); }
     @Override public double maxValue() { return Math.min(max, f.maxValue()); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

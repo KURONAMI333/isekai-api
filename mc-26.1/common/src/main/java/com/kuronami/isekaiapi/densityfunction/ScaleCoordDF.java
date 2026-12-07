@@ -33,7 +33,7 @@ public record ScaleCoordDF(DensityFunction f, double sx, double sy, double sz) i
     @Override public double compute(FunctionContext ctx) {
         return f.compute(new ScaledContext(ctx, sx, sy, sz));
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new ScaleCoordDF(v.apply(f), sx, sy, sz); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new ScaleCoordDF(f.mapAll(v), sx, sy, sz)); }
     @Override public double minValue() { return f.minValue(); }
     @Override public double maxValue() { return f.maxValue(); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

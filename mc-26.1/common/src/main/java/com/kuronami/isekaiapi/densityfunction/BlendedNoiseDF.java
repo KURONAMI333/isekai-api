@@ -41,7 +41,7 @@ public record BlendedNoiseDF(double sizeXz, double sizeY, double smearMultiplier
 
     @Override public double compute(FunctionContext ctx) { return inner.compute(ctx); }
     @Override public DensityFunction mapAll(Visitor v) {
-        return new BlendedNoiseDF(sizeXz, sizeY, smearMultiplier, v.apply(inner));
+        return v.apply(new BlendedNoiseDF(sizeXz, sizeY, smearMultiplier, inner.mapAll(v)));
     }
     @Override public double minValue() { return inner.minValue(); }
     @Override public double maxValue() { return inner.maxValue(); }

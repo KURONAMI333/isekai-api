@@ -21,7 +21,7 @@ public record StepDF(DensityFunction value, double threshold, DensityFunction lo
     @Override public double compute(FunctionContext ctx) {
         return value.compute(ctx) < threshold ? low.compute(ctx) : high.compute(ctx);
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new StepDF(v.apply(value), threshold, v.apply(low), v.apply(high)); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new StepDF(value.mapAll(v), threshold, low.mapAll(v), high.mapAll(v))); }
     @Override public double minValue() { return Math.min(low.minValue(), high.minValue()); }
     @Override public double maxValue() { return Math.max(low.maxValue(), high.maxValue()); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

@@ -22,7 +22,7 @@ public record TranslateDF(DensityFunction f, double dx, double dy, double dz) im
     @Override public double compute(FunctionContext ctx) {
         return f.compute(new TranslatedContext(ctx, dx, dy, dz));
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new TranslateDF(v.apply(f), dx, dy, dz); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new TranslateDF(f.mapAll(v), dx, dy, dz)); }
     @Override public double minValue() { return f.minValue(); }
     @Override public double maxValue() { return f.maxValue(); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

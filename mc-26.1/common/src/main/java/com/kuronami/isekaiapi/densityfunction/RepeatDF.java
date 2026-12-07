@@ -27,7 +27,7 @@ public record RepeatDF(DensityFunction f, double periodX, double periodZ) implem
     @Override public double compute(FunctionContext ctx) {
         return f.compute(new TiledContext(ctx, periodX, periodZ));
     }
-    @Override public DensityFunction mapAll(Visitor v) { return new RepeatDF(v.apply(f), periodX, periodZ); }
+    @Override public DensityFunction mapAll(Visitor v) { return v.apply(new RepeatDF(f.mapAll(v), periodX, periodZ)); }
     @Override public double minValue() { return f.minValue(); }
     @Override public double maxValue() { return f.maxValue(); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KEY_CODEC; }

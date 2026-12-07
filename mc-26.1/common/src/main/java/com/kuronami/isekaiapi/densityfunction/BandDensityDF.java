@@ -118,8 +118,8 @@ public record BandDensityDF(
 
     @Override public double compute(FunctionContext ctx) { return inner.compute(ctx); }
     @Override public DensityFunction mapAll(Visitor v) {
-        return new BandDensityDF(activeMinY, activeMaxY, gradientWidth, inverted, solidityBias,
-                v.apply(noise), v.apply(inner));
+        return v.apply(new BandDensityDF(activeMinY, activeMaxY, gradientWidth, inverted, solidityBias,
+                noise.mapAll(v), inner.mapAll(v)));
     }
     @Override public double minValue() { return inner.minValue(); }
     @Override public double maxValue() { return inner.maxValue(); }

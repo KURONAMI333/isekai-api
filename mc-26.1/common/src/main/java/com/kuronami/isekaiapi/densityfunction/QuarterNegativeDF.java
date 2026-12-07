@@ -35,7 +35,7 @@ public record QuarterNegativeDF(DensityFunction inner) implements CompositeDensi
 
     @Override
     public DensityFunction mapAll(Visitor v) {
-        return new QuarterNegativeDF(v.apply(inner));
+        return v.apply(new QuarterNegativeDF(inner.mapAll(v)));
     }
 
     @Override
