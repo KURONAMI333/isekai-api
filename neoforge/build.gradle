@@ -68,7 +68,7 @@ neoForge {
             data()
             programArguments.addAll '--mod', project.mod_id, '--all',
                     '--output', layout.buildDirectory.dir('verify-datagen').get().asFile.absolutePath,
-                    '--existing', rootProject.file('common/src/main/resources').absolutePath
+                    '--existing', rootProject.file('neoforge/src/main/resources').absolutePath
             systemProperty 'isekai.datagen.testwood', 'true'
         }
 
@@ -82,7 +82,7 @@ neoForge {
             data()
             programArguments.addAll '--mod', project.mod_id, '--all',
                     '--output', layout.buildDirectory.dir('example_species').get().asFile.absolutePath,
-                    '--existing', rootProject.file('common/src/main/resources').absolutePath
+                    '--existing', rootProject.file('neoforge/src/main/resources').absolutePath
             systemProperty 'isekai.datagen.example', 'true'
         }
 
@@ -195,11 +195,10 @@ def testPayloadExcludes = { CopySpec spec ->
     // it through the real configured-feature registry. It is a verification tree, not a library
     // part, so it stays out of the shipped jar like the rest of the fixtures.
     spec.exclude 'data/isekai_api_test/**'
-    // The cosmos acceptance world replaces the vanilla overworld in-dev by overriding these
-    // two minecraft-namespace registry entries. They are pure verification fixtures — shipping
-    // them would clobber every consumer's overworld. Dev-only, jar-excluded like isekai_verify.
-    spec.exclude 'data/minecraft/worldgen/noise_settings/overworld.json'
-    spec.exclude 'data/minecraft/worldgen/world_preset/normal.json'
+    // The cosmos acceptance world (minecraft-namespace overworld/preset overrides) is NOT on
+    // any classpath: it lives in dev-datapacks/cosmos-overworld and is copied into a run
+    // world's datapacks/ for manual shots only. On the dev classpath it silently replaced
+    // the vanilla overworld in runServer/runGameTestServer.
     // The wood-set example: a complete species written as documentation and exercised by the
     // GameTest server. Shipping it would add a second species' blocks, tags and textures to every
     // consumer's game, so the pack and the one class that declares it stay out of the jar.

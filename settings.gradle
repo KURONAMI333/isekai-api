@@ -46,3 +46,4 @@ plugins {
 rootProject.name = 'mod-029-isekai-api'
 include('common')
 include('neoforge')
+include('fabric')

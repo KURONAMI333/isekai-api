@@ -306,9 +306,9 @@ public final class SnagExampleGameTests {
     }
 
     /**
-     * The snag example on disk. The MultiLoader layout keeps the fixture under the
-     * common subproject, while the single-project layout kept it at the root; probe
-     * both so the test runs from either working directory.
+     * The snag example on disk. The fixture lives in the NeoForge cell (its GameTests
+     * consume it); probe the cell-relative and legacy common paths so the test runs
+     * from either working directory.
      */
     private static Path snagExampleFile() {
         String relative = "data/isekai_api_test/worldgen/configured_feature/snag.json";

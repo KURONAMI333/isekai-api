@@ -54,7 +54,7 @@ public final class IsekaiCosmosGameTests {
         for (Path p = Path.of("").toAbsolutePath(); p != null; p = p.getParent()) {
             Path c = p.resolve("src/main/resources/data/isekai_verify").resolve(relative);
             if (Files.isRegularFile(c)) return c;
-            // MultiLoader layout: the verify fixtures live in the common subproject.
+            // Legacy MultiLoader layout: the verify fixtures lived in the common subproject.
             Path common = p.resolve("common/src/main/resources/data/isekai_verify").resolve(relative);
             if (Files.isRegularFile(common)) return common;
         }

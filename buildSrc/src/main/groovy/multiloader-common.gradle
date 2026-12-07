@@ -100,7 +100,10 @@ processResources {
             'mod_authors'                  : mod_authors,
             'mod_description'              : mod_description,
             'credits'                      : '',
-            'java_version'                 : java_version
+            'java_version'                 : java_version,
+            'fabric_version'               : fabric_version,
+            'fabric_loader_version'        : fabric_loader_version,
+            'fabric_loader_min_version'    : fabric_loader_min_version
     ]
 
     filesMatching(['pack.mcmeta', 'fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', '*.mixins.json']) {

@@ -1,6 +1,7 @@
 plugins {
     // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
     id 'net.neoforged.moddev' version '2.0.142' apply false
+    id 'fabric-loom' version '1.17.19' apply false
 }
 
 // Single source of truth for the published coordinates: every subproject shares

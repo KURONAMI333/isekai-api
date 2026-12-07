@@ -1,0 +1,18 @@
+{
+    "required": true,
+    "package": "com.kuronami.isekaiapi.fabric.mixin",
+    "compatibilityLevel": "JAVA_21",
+    "minVersion": "0.8.5",
+    "mixins": [
+        "BiomeAccessor",
+        "ChunkGeneratorAccessor",
+        "MobSpawnSettingsAccessor",
+        "StructureAccessor"
+    ],
+    "client": [
+        "FogRendererMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

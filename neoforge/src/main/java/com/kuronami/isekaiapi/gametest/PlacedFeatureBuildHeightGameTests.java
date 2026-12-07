@@ -13,6 +13,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.treedecorators.BeehiveDecorator;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
@@ -21,12 +23,16 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Regression for the build-height guard in {@code ConfiguredFeatureBuildHeightMixin}: a tree
  * feature whose final placement origin is outside {@code [minBuildHeight, maxBuildHeight)} must
  * return {@code false} without running. A vanilla oak running below the world builds an empty log
  * list, and {@code BeehiveDecorator} then calls {@code get(0)} on it and wedges the server thread.
+ * The empty-log case is also guarded at the decorator itself
+ * ({@code BeehiveDecoratorEmptyLogsMixin}), because an in-range origin over unplantable ground
+ * produces the same empty accumulator past the origin check.
  *
  * <p>The in-range half is the control that the guard does not block normal placement: the same
  * oak on real ground must still grow.
@@ -92,6 +98,16 @@ public final class PlacedFeatureBuildHeightGameTests {
         if (topTree.place(level, generator(helper), RandomSource.create(2L),
                 new BlockPos(6644, level.getMinBuildHeight(), 6644))) {
             helper.fail("placement-shifted oak_bees_005 reported success at y == maxBuildHeight");
+            return;
+        }
+        // In-range origin, empty log accumulator: a trunk placer that produced no logs
+        // (unplantable ground) must not let BeehiveDecorator's unchecked get(0) throw.
+        try {
+            new BeehiveDecorator(1.0F).place(new TreeDecorator.Context(level,
+                    (pos, state) -> {}, RandomSource.create(1L),
+                    Set.of(), Set.of(), Set.of()));
+        } catch (RuntimeException e) {
+            helper.fail("BeehiveDecorator with an empty log list threw instead of doing nothing: " + e);
             return;
         }
         helper.succeed();
