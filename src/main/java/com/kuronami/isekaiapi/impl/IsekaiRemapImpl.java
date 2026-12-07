@@ -175,6 +175,45 @@ public final class IsekaiRemapImpl implements IsekaiRemap {
         IsekaiApi.LOGGER.info("[Isekai] removeWorldshape: dim={}", dimension);
     }
 
+    /**
+     * Withdraw only the single-layer declaration matching {@code scope}, leaving other scopes
+     * and any layered stacks for the same dimension untouched. Used by {@code IsekaiReloadListener}
+     * so deleting or re-scoping one JSON file does not leave a stale entry or wipe a sibling.
+     */
+    public void removeSingleLayerScope(Scope scope) {
+        Objects.requireNonNull(scope, "scope");
+        synchronized (declaredLock) {
+            singleLayer.computeIfPresent(scope.dimension(), (k, existing) -> {
+                List<WorldshapeDescriptor> kept = existing.stream()
+                        .filter(d -> !d.scope().equals(scope))
+                        .toList();
+                return kept.isEmpty() ? null : List.copyOf(kept);
+            });
+            rebuildDeclaredDimensions();
+        }
+        IsekaiApi.LOGGER.info("[Isekai] removeSingleLayerScope: dim={}, types={}",
+                scope.dimension(), scope.requiredDimensionTypes());
+    }
+
+    /**
+     * Withdraw only the layered stack matching {@code scope}, leaving other scopes and any
+     * single-layer declarations for the same dimension untouched.
+     */
+    public void removeLayeredScope(Scope scope) {
+        Objects.requireNonNull(scope, "scope");
+        synchronized (declaredLock) {
+            multiLayer.computeIfPresent(scope.dimension(), (k, existing) -> {
+                if (!existing.containsKey(scope)) return existing;
+                Map<Scope, List<LayeredDescriptor>> next = new LinkedHashMap<>(existing);
+                next.remove(scope);
+                return next.isEmpty() ? null : Collections.unmodifiableMap(next);
+            });
+            rebuildDeclaredDimensions();
+        }
+        IsekaiApi.LOGGER.info("[Isekai] removeLayeredScope: dim={}, types={}",
+                scope.dimension(), scope.requiredDimensionTypes());
+    }
+
     @Override
     public Optional<WorldshapeDescriptor> getActiveDescriptor(ResourceKey<Level> dimension) {
         return getActiveDescriptor(dimension, IsekaiRemapImpl::lookupDimensionType);

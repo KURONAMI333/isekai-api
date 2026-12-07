@@ -21,12 +21,12 @@ import org.jetbrains.annotations.Nullable;
  * server-start pass, in the same order.
  *
  * <p><b>Phase order is the contract.</b> NeoForge walks {@code ADD} then {@code REMOVE} then
- * {@code MODIFY} ({@code BiomeModifier.Phase}), and the phases were written against that
- * order: the ADD takeover set is recorded before REMOVE decides whether the biome-wide carver
- * edit is still needed, and MODIFY carries no generation edit at all. A caller outside a
- * loader must therefore call {@link #applyAdd}, {@link #applyRemove},
- * {@link #applyModify} in that order for each matched biome. Calling them in another order
- * does not crash, but it changes which feature copies and carver edits a descriptor produces.
+ * {@code MODIFY} ({@code BiomeModifier.Phase}), and the phases mirror that order: ADD records the
+ * feature takeover set and writes guarded copies, REMOVE handles carvers (dimension-scoped when
+ * {@code CarverScope.hookable} is true, otherwise via the sink), and MODIFY records mob spawn
+ * rules and applies atmosphere overrides. A caller outside a loader must therefore call
+ * {@link #applyAdd}, {@link #applyRemove}, {@link #applyModify} in that order for each matched
+ * biome.
  *
  * <p>The biome key is passed separately from the holder because a programmatic caller can
  * hold a key-less {@code Holder.direct}; every dimension-scoped record needs a registry key

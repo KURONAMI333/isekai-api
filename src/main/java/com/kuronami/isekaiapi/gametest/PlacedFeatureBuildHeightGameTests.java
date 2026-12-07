@@ -23,10 +23,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 
 /**
- * Regression for the build-height guard in {@code PlacedFeatureScopeMixin}: a placed feature whose
- * candidate origin is outside {@code [minBuildHeight, maxBuildHeight)} must return {@code false}
- * without running. A vanilla oak running below the world builds an empty log list, and
- * {@code BeehiveDecorator} then calls {@code get(0)} on it and wedges the server thread.
+ * Regression for the build-height guard in {@code ConfiguredFeatureBuildHeightMixin}: a tree
+ * feature whose final placement origin is outside {@code [minBuildHeight, maxBuildHeight)} must
+ * return {@code false} without running. A vanilla oak running below the world builds an empty log
+ * list, and {@code BeehiveDecorator} then calls {@code get(0)} on it and wedges the server thread.
  *
  * <p>The in-range half is the control that the guard does not block normal placement: the same
  * oak on real ground must still grow.
@@ -81,6 +81,17 @@ public final class PlacedFeatureBuildHeightGameTests {
         }
         if (placed) {
             helper.fail("placement-shifted oak_bees_005 reported success below minBuildHeight");
+            return;
+        }
+        // Upper boundary: y == maxBuildHeight is also outside the half-open build height.
+        PlacedFeature topTree = configuredTree(helper, "oak_bees_005",
+                List.of(HeightRangePlacement.uniform(
+                        VerticalAnchor.absolute(level.getMaxBuildHeight()),
+                        VerticalAnchor.absolute(level.getMaxBuildHeight()))));
+        if (topTree == null) return;
+        if (topTree.place(level, generator(helper), RandomSource.create(2L),
+                new BlockPos(6644, level.getMinBuildHeight(), 6644))) {
+            helper.fail("placement-shifted oak_bees_005 reported success at y == maxBuildHeight");
             return;
         }
         helper.succeed();

@@ -13,9 +13,12 @@ and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMP
   type (for example `sky_world:sky`) no longer replaces the stack another world type declared for
   the same dimension. The active stack follows the level's `dimension_type` with the same rule as
   single-layer worldshapes: a restricted stack beats an unrestricted one, then priority decides.
-- **A placed feature outside the build height no longer runs.** Features whose candidate origin
-  falls below `minBuildHeight` or at/above `maxBuildHeight` are skipped, instead of letting tree
-  decorators index into an empty placement result and stall the server thread.
+- **A tree feature outside the build height no longer runs.** Tree features whose final resolved
+  origin falls below `minBuildHeight` or at/above `maxBuildHeight` are skipped, instead of letting
+  tree decorators index into an empty log list and stall the server thread. Non-tree features that
+  clamp out-of-range origins internally are left untouched.
+- **Per-scope reload cleanup.** `/reload` now removes only the single-layer or layered scopes that
+  disappeared from JSON instead of clearing per dimension or leaving stale sibling scopes behind.
 
 ### Changed
 

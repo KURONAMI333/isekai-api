@@ -29,10 +29,16 @@ public interface IsekaiRemap {
     void declareWorldshape(WorldshapeDescriptor descriptor);
 
     /**
-     * Multi-layer worldshape stacked along Y. Layers must not overlap in their
-     * {@code yRange}; each {@link LayeredDescriptor} carries its own
+     * Multi-layer worldshape stacked along Y. Layers must not be empty and must not overlap in
+     * their {@code yRange}; each {@link LayeredDescriptor} carries its own
      * {@link TransitionRule} (Hard / Blend / Gap) controlling the seam to the next layer
      * above it.
+     *
+     * <p>The stack's {@link Scope} and tie-breaking {@code priority} come from the first layer's
+     * descriptor. Stacks with different scopes for the same dimension key coexist; re-declaring
+     * the same scope replaces that scope's stack.
+     *
+     * @throws IllegalArgumentException if {@code layers} is null or empty
      */
     void declareLayeredWorldshape(ResourceKey<Level> dimension,
                                    List<LayeredDescriptor> layers);

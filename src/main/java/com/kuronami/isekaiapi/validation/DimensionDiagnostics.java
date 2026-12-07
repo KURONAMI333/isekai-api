@@ -185,7 +185,8 @@ public final class DimensionDiagnostics {
             issues.add(new Issue(Severity.WARN,
                     dimension.location() + " has both a layered_worldshape and a worldshape that"
                     + " apply to this dimension type; the layered stack takes precedence and the"
-                    + " single-layer declaration is ignored while its layers cover the position"));
+                    + " single-layer declaration is ignored (gaps between layers do not fall back"
+                    + " to the single-layer declaration)"));
         }
         if (singleApplicable > 1) {
             issues.add(new Issue(Severity.WARN,

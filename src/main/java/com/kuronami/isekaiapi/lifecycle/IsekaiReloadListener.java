@@ -5,7 +5,9 @@ import com.google.gson.JsonElement;
 import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.Isekai;
 import com.kuronami.isekaiapi.api.remap.LayeredDescriptor;
+import com.kuronami.isekaiapi.api.remap.Scope;
 import com.kuronami.isekaiapi.api.remap.WorldshapeDescriptor;
+import com.kuronami.isekaiapi.impl.IsekaiRemapImpl;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
@@ -61,10 +63,11 @@ public final class IsekaiReloadListener extends SimpleJsonResourceReloadListener
     public static final boolean STRICT_MODE = com.kuronami.isekaiapi.impl.IsekaiHealth.STRICT_MODE;
 
     /**
-     * Per-dimension keys most recently loaded from JSON. We retain this so a subsequent
-     * reload can remove no-longer-present entries before applying the new set.
+     * Scopes most recently loaded from JSON by this listener. Retained per {@link Scope} so a
+     * reload that deletes or re-scopes one file removes only its stale scope without leaving
+     * zombie stacks or disturbing sibling scopes for the same dimension.
      */
-    private final Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> lastJsonDimensions = new HashSet<>();
+    private final Set<Scope> lastJsonScopes = new HashSet<>();
 
     /** Whether this listener loads single-layer or layered descriptors. */
     private final Mode mode;
@@ -91,8 +94,8 @@ public final class IsekaiReloadListener extends SimpleJsonResourceReloadListener
         IsekaiApi.LOGGER.info("[Isekai] reload: {} mode={}, {} entries (strict={})",
                 mode == Mode.SINGLE ? WORLDSHAPE_DIR : LAYERED_DIR, mode, entries.size(), STRICT_MODE);
 
-        Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> previous = Set.copyOf(lastJsonDimensions);
-        lastJsonDimensions.clear();
+        Set<Scope> previous = Set.copyOf(lastJsonScopes);
+        lastJsonScopes.clear();
 
         java.util.List<String> failedIds = new java.util.ArrayList<>();
         if (mode == Mode.SINGLE) {
@@ -123,11 +126,20 @@ public final class IsekaiReloadListener extends SimpleJsonResourceReloadListener
                     failedIds.size(), dir, failedIds);
         }
 
-        // Remove dimensions that were in JSON before but not in the new pack.
-        for (var dim : previous) {
-            if (!lastJsonDimensions.contains(dim)) {
-                Isekai.remap().removeWorldshape(dim);
-                IsekaiApi.LOGGER.info("[Isekai] reload: removed stale JSON-sourced worldshape for {}", dim);
+        // Remove scopes that were in JSON before but not in the new pack.
+        for (Scope stale : previous) {
+            if (!lastJsonScopes.contains(stale)) {
+                if (Isekai.remap() instanceof IsekaiRemapImpl impl) {
+                    if (mode == Mode.SINGLE) {
+                        impl.removeSingleLayerScope(stale);
+                    } else {
+                        impl.removeLayeredScope(stale);
+                    }
+                } else {
+                    Isekai.remap().removeWorldshape(stale.dimension());
+                }
+                IsekaiApi.LOGGER.info("[Isekai] reload: removed stale JSON-sourced {} worldshape for {}",
+                        mode, stale);
             }
         }
     }
@@ -138,7 +150,7 @@ public final class IsekaiReloadListener extends SimpleJsonResourceReloadListener
         result.ifSuccess(d -> {
             try {
                 Isekai.remap().declareWorldshape(d);
-                lastJsonDimensions.add(d.dimension());
+                lastJsonScopes.add(d.scope());
             } catch (RuntimeException ex) {
                 IsekaiApi.LOGGER.error("[Isekai] reload: declareWorldshape failed for {}: {}",
                         entryId, ex.getMessage());
@@ -169,7 +181,8 @@ public final class IsekaiReloadListener extends SimpleJsonResourceReloadListener
         result.ifSuccess(f -> {
             try {
                 Isekai.remap().declareLayeredWorldshape(f.dimension(), f.layers());
-                lastJsonDimensions.add(f.dimension());
+                Scope head = f.layers().get(0).descriptor().scope();
+                lastJsonScopes.add(new Scope(f.dimension(), head.requiredDimensionTypes()));
             } catch (RuntimeException ex) {
                 IsekaiApi.LOGGER.error("[Isekai] reload: declareLayeredWorldshape failed for {}: {}",
                         entryId, ex.getMessage());
