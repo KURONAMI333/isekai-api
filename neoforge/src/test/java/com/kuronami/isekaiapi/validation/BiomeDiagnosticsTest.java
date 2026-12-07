@@ -40,14 +40,29 @@ class BiomeDiagnosticsTest {
     }
 
     @Test
-    void shortFeatureTableIsAnError() {
+    void shortFeatureTableIsInfoNotError() {
+        // Vanilla ships short tables (its code-built nether/end biomes, and
+        // datapack biomes whose tail steps stay empty), so a short table in
+        // any namespace is informational, not an error.
         var shortFacts = new BiomeDiagnostics.BiomeFacts(
                 ResourceLocation.parse("testns:short"), 0.8F, 0.4F, 3,
                 List.of(), List.of(), List.of(), 0, true, false, false);
         var issues = BiomeDiagnostics.check(shortFacts, view());
         assertEquals(1, issues.size());
-        assertEquals(BiomeDiagnostics.Severity.ERROR, issues.get(0).severity());
+        assertEquals(BiomeDiagnostics.Severity.INFO, issues.get(0).severity());
         assertTrue(issues.get(0).message().contains("features table has 3"));
+    }
+
+    @Test
+    void overlongFeatureTableIsAnError() {
+        var longFacts = new BiomeDiagnostics.BiomeFacts(
+                ResourceLocation.parse("testns:long"), 0.8F, 0.4F,
+                GenerationStep.Decoration.values().length + 1,
+                List.of(), List.of(), List.of(), 0, true, false, false);
+        var issues = BiomeDiagnostics.check(longFacts, view());
+        assertEquals(1, issues.size());
+        assertEquals(BiomeDiagnostics.Severity.ERROR, issues.get(0).severity());
+        assertTrue(issues.get(0).message().contains("features table has 12"));
     }
 
     @Test

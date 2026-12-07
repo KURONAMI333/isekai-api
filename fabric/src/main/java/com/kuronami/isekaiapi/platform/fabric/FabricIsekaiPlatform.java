@@ -1,6 +1,8 @@
 package com.kuronami.isekaiapi.platform.fabric;
 
+import com.google.common.base.Suppliers;
 import com.kuronami.isekaiapi.IsekaiApi;
+import com.kuronami.isekaiapi.mixin.ChunkGeneratorBiomeSourceAccessor;
 import com.kuronami.isekaiapi.network.AtmosphereSyncPayload;
 import com.kuronami.isekaiapi.platform.IsekaiPlatform;
 import net.fabricmc.api.EnvType;
@@ -11,11 +13,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -57,6 +62,21 @@ public final class FabricIsekaiPlatform implements IsekaiPlatform {
     @Override
     public boolean isClientDist() {
         return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT;
+    }
+
+    @Override
+    public void refreshFeaturesPerStep(ChunkGenerator generator) {
+        // Fabric's ChunkGenerator stores the supplier as a plain memoized
+        // Supplier (no refresh helper, no Lazy cast), so reinstalling a
+        // memoized supplier that reads the current biome source is the whole
+        // refresh. The vanilla supplier captured the constructor-time source;
+        // reading getBiomeSource() here keeps wrapped/extended sources in
+        // the sorting set.
+        var access = (ChunkGeneratorBiomeSourceAccessor) (Object) generator;
+        access.isekai$setFeaturesPerStep(Suppliers.memoize(() ->
+                FeatureSorter.buildFeaturesPerStep(
+                        List.copyOf(generator.getBiomeSource().possibleBiomes()),
+                        holder -> holder.value().getGenerationSettings().features(), true)));
     }
 
     @Override

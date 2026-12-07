@@ -49,9 +49,14 @@ import java.util.stream.Stream;
  * failure than sorting features for a biome that never wins a position.
  *
  * <p>This type is created at runtime by the injection applier and is not
- * registered for datapack JSON; its {@link #CODEC} exists only to satisfy the
- * {@link BiomeSource} contract (it carries the delegate and drops entries on
- * encode, which never happens for a live generator).
+ * meant to be authored in datapack JSON. Its {@link #CODEC} exists to satisfy
+ * the {@link BiomeSource} contract (it carries the delegate and drops entries
+ * on encode). It is registered under {@code isekai_api:coexistence} so stray
+ * encodes cannot fail on an unregistered type, but live saves never write it:
+ * the world-settings encode swaps wrapped sources back to their delegates
+ * for the duration of the write (see {@code WorldGenSettingsEncodeMixin}),
+ * so {@code level.dat} only ever carries the original biome source and a
+ * world stays openable after this mod is removed.
  */
 @ApiStatus.Internal
 public final class CoexistenceBiomeSource extends BiomeSource {
@@ -207,6 +212,19 @@ public final class CoexistenceBiomeSource extends BiomeSource {
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
         Stream<Holder<Biome>> replacements = entries.stream().map(PreparedEntry::replacement);
         return Stream.concat(delegate.possibleBiomes().stream(), replacements);
+    }
+
+    /**
+     * Drop the memoized possible-biome set so the next {@link #possibleBiomes()}
+     * recomputes from the delegate. Called by the climate-point applier after
+     * it grows the wrapped multi-noise source's table (the delegate's own memo
+     * is reset there; this wrapper's memo must not keep serving the old set).
+     */
+    public void resetPossibleBiomes() {
+        ((com.kuronami.isekaiapi.mixin.BiomeSourceAccessor) (Object) this)
+                .isekai$setPossibleBiomes(com.google.common.base.Suppliers.memoize(() ->
+                        collectPossibleBiomes().distinct()
+                                .collect(com.google.common.collect.ImmutableSet.toImmutableSet())));
     }
 
     @Override

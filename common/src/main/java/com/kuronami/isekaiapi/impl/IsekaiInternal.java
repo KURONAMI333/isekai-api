@@ -128,11 +128,14 @@ public final class IsekaiInternal {
     }
 
     /**
-     * Clear consumer-declared injections on world shutdown, same rule as
-     * worldshapes: Java declarations must not leak into the next world, and
-     * JSON declarations re-apply from the datapack load of the next start.
+     * Clear datapack-sourced injections on world shutdown. Java registrations
+     * deliberately survive: they belong to the consuming mod (registered at
+     * construction/setup), so the next world in this JVM applies them again
+     * until the mod unregisters them; datapack declarations re-apply from the
+     * datapack load of the next start. Applied marks are cleared separately
+     * by the applier's own stop handling.
      */
     public static void clearInjections() {
-        INJECTIONS.clearAll();
+        INJECTIONS.clearDatapackDeclarations();
     }
 }

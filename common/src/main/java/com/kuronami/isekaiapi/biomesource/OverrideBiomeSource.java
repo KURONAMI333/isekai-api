@@ -122,6 +122,18 @@ public class OverrideBiomeSource extends BiomeSource {
         return Stream.concat(base.possibleBiomes().stream(), overrides.stream().map(Entry::biome));
     }
 
+    /**
+     * Drop the memoized possible-biome set so the next {@link #possibleBiomes()}
+     * recomputes from the (possibly just extended) base source. Called by the
+     * climate-point applier after it grows the wrapped multi-noise table.
+     */
+    public void resetPossibleBiomes() {
+        ((com.kuronami.isekaiapi.mixin.BiomeSourceAccessor) (Object) this)
+                .isekai$setPossibleBiomes(com.google.common.base.Suppliers.memoize(() ->
+                        collectPossibleBiomes().distinct()
+                                .collect(com.google.common.collect.ImmutableSet.toImmutableSet())));
+    }
+
     @Override
     protected MapCodec<? extends BiomeSource> codec() {
         return IsekaiBiomeSources.OVERRIDE.get();

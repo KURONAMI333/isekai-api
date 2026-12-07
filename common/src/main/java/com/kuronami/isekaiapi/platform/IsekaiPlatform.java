@@ -1,10 +1,16 @@
 package com.kuronami.isekaiapi.platform;
 
+import com.google.common.base.Suppliers;
+import com.kuronami.isekaiapi.mixin.ChunkGeneratorBiomeSourceAccessor;
 import com.kuronami.isekaiapi.network.AtmosphereSyncPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -87,5 +93,28 @@ public interface IsekaiPlatform {
     default BiomeGenerationSettings originalGenerationSettings(Biome biome) {
         throw new IllegalStateException(
                 "no originalGenerationSettings implementation installed on this platform");
+    }
+
+    /**
+     * Rebuild a generator's feature-steps supplier from the biome source it
+     * carries <em>now</em>. Vanilla builds that supplier once, from the
+     * constructor-time source's possible biomes, so after the coexistence
+     * applier swaps a source (or extends its climate table) the old supplier
+     * would keep sorting decoration for the pre-edit biome set.
+     *
+     * <p>The default installs a Guava-memoized supplier reading
+     * {@code generator.getBiomeSource()} at evaluation time. NeoForge
+     * overrides this because its {@code ChunkGenerator} stores the supplier
+     * as a {@code Lazy} and casts to that type in
+     * {@code refreshFeaturesPerStep()} — installing a memoized supplier there
+     * would break every later refresh with a {@code ClassCastException}.
+     * @since 3.2.0
+     */
+    default void refreshFeaturesPerStep(ChunkGenerator generator) {
+        var access = (ChunkGeneratorBiomeSourceAccessor) (Object) generator;
+        access.isekai$setFeaturesPerStep(Suppliers.memoize(() ->
+                FeatureSorter.buildFeaturesPerStep(
+                        List.copyOf(generator.getBiomeSource().possibleBiomes()),
+                        holder -> holder.value().getGenerationSettings().features(), true)));
     }
 }

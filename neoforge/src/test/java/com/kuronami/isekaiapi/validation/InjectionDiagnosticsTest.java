@@ -73,6 +73,39 @@ class InjectionDiagnosticsTest {
     }
 
     @Test
+    void falsePredicateIsInfoNotError() {
+        var gated = new WorldgenInjection.ForceBiomePlacement(
+                List.of(CUSTOM_DIM), 0, new LoadPredicate.ModLoaded("testns:absent_mod"),
+                KNOWN, new BiomeZone.Always());
+        var issues = InjectionDiagnostics.diagnose(one("testns:gated", gated),
+                InjectionDiagnosticsTest::biomeExists, InjectionDiagnosticsTest::dimensionExists,
+                false);
+        assertEquals(1, issues.size());
+        assertEquals(InjectionDiagnostics.Severity.INFO, issues.get(0).severity());
+        assertTrue(issues.get(0).message().contains("predicate"), issues.toString());
+    }
+
+    @Test
+    void emptyPointsAndEmptyTargetsWarn() {
+        var emptyPoints = new WorldgenInjection.AddBiomePoints(
+                List.of(CUSTOM_DIM), 0, LoadPredicate.ALWAYS, List.of());
+        var pointsIssues = InjectionDiagnostics.diagnose(one("testns:no_points", emptyPoints),
+                InjectionDiagnosticsTest::biomeExists, InjectionDiagnosticsTest::dimensionExists,
+                false);
+        assertTrue(pointsIssues.stream().anyMatch(i -> i.severity() == InjectionDiagnostics.Severity.WARN
+                && i.message().contains("no points")), pointsIssues.toString());
+
+        var emptyTargets = new WorldgenInjection.ReplaceBiomeFully(
+                List.of(CUSTOM_DIM), 0, LoadPredicate.ALWAYS,
+                com.kuronami.isekaiapi.api.remap.BiomeSelection.EMPTY, KNOWN);
+        var targetIssues = InjectionDiagnostics.diagnose(one("testns:no_targets", emptyTargets),
+                InjectionDiagnosticsTest::biomeExists, InjectionDiagnosticsTest::dimensionExists,
+                false);
+        assertTrue(targetIssues.stream().anyMatch(i -> i.severity() == InjectionDiagnostics.Severity.WARN
+                && i.message().contains("select nothing")), targetIssues.toString());
+    }
+
+    @Test
     void missingReplacementBiomeIsAnError() {
         var forced = new WorldgenInjection.ForceBiomePlacement(
                 List.of(Level.OVERWORLD), 0, LoadPredicate.ALWAYS, GONE, new BiomeZone.Always());

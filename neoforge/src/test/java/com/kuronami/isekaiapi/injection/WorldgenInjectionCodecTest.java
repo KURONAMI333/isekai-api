@@ -214,6 +214,58 @@ class WorldgenInjectionCodecTest {
         assertEquals(all.get(5), decode(encode(all.get(5))));
     }
 
+    /**
+     * A minimal registry access with the two worldgen registries a
+     * {@code wrap_noise_router} function can reference. The bootstrap JVM has
+     * no datapack registries, so they are built by hand here.
+     */
+    static net.minecraft.core.RegistryAccess accessWithDensityAndNoise() {
+        var root = new net.minecraft.core.MappedRegistry<net.minecraft.core.Registry<?>>(
+                ResourceKey.createRegistryKey(Registries.ROOT_REGISTRY_NAME),
+                com.mojang.serialization.Lifecycle.experimental());
+        var info = net.minecraft.core.RegistrationInfo.BUILT_IN;
+        var noises = new net.minecraft.core.MappedRegistry<
+                net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters>(
+                Registries.NOISE, com.mojang.serialization.Lifecycle.experimental());
+        noises.register(ResourceKey.create(Registries.NOISE, ResourceLocation.parse("minecraft:ridge")),
+                new net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters(
+                        -3, List.of(1.0, 2.0, 1.0)), info);
+        var densityFunctions = new net.minecraft.core.MappedRegistry<
+                net.minecraft.world.level.levelgen.DensityFunction>(
+                Registries.DENSITY_FUNCTION, com.mojang.serialization.Lifecycle.experimental());
+        densityFunctions.register(
+                ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.parse("minecraft:test_const")),
+                DensityFunctions.constant(0.25), info);
+        root.register((ResourceKey) Registries.NOISE, noises, info);
+        root.register((ResourceKey) Registries.DENSITY_FUNCTION, densityFunctions, info);
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(root);
+    }
+
+    @Test
+    void wrapNoiseRouterDecodesRegistryNameReferences() {
+        // Registry references inside the function (a named noise, a named
+        // density function) only resolve through RegistryOps — the codec
+        // must be the holder-helper codec, not the direct one.
+        var ops = net.minecraft.resources.RegistryOps.create(JsonOps.INSTANCE, accessWithDensityAndNoise());
+
+        var noiseRef = assertInstanceOf(WorldgenInjection.WrapNoiseRouter.class,
+                WorldgenInjection.CODEC.parse(ops, JsonParser.parseString(
+                                "{\"type\":\"isekai_api:wrap_noise_router\",\"dimensions\":[\"minecraft:overworld\"],"
+                                        + "\"target\":\"final_density\",\"operation\":\"multiply\","
+                                        + "\"function\":{\"type\":\"minecraft:noise\",\"noise\":\"minecraft:ridge\","
+                                        + "\"xz_scale\":1.0,\"y_scale\":1.0}}"))
+                        .getOrThrow(msg -> new AssertionError("noise-name decode failed: " + msg)));
+        assertTrue(noiseRef.function() != null);
+
+        var namedRef = assertInstanceOf(WorldgenInjection.WrapNoiseRouter.class,
+                WorldgenInjection.CODEC.parse(ops, JsonParser.parseString(
+                                "{\"type\":\"isekai_api:wrap_noise_router\",\"dimensions\":[\"minecraft:overworld\"],"
+                                        + "\"target\":\"ridges\",\"operation\":\"replace\","
+                                        + "\"function\":\"minecraft:test_const\"}"))
+                        .getOrThrow(msg -> new AssertionError("density-name decode failed: " + msg)));
+        assertTrue(namedRef.function() != null);
+    }
+
     @Test
     void emptyDimensionsDecodeButMeanNowhere() {
         var decoded = assertInstanceOf(WorldgenInjection.ReplaceBiomeFully.class, decode(

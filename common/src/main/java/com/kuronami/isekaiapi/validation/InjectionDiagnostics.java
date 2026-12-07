@@ -38,6 +38,12 @@ import java.util.stream.Collectors;
  *       dimension using that preset gains them, not only the named one</li>
  *   <li>a declaration with no dimensions at all (WARN) — it applies
  *       nowhere, which is almost never what its author meant</li>
+ *   <li>a declaration whose load predicate does not hold right now (INFO) —
+ *       it will be skipped at the next server start under the current mod
+ *       set</li>
+ *   <li>an {@code add_points} declaration with no points, or a biome
+ *       replacement with empty targets (WARN) — the declaration can never
+ *       change any position</li>
  * </ul>
  *
  * <p>The decision logic is the pure {@link #diagnose} overload (existence
@@ -127,6 +133,19 @@ public final class InjectionDiagnostics {
                 issues.add(new Issue(Severity.WARN, id
                         + ": declares no dimensions — it applies nowhere"));
             }
+            boolean predicateHolds;
+            try {
+                predicateHolds = injection.predicate().test();
+            } catch (RuntimeException e) {
+                issues.add(new Issue(Severity.INFO, id + ": predicate evaluation failed ("
+                        + e + ") — the declaration will be skipped at the next server start"));
+                predicateHolds = false;
+            }
+            if (!predicateHolds) {
+                issues.add(new Issue(Severity.INFO, id + ": load predicate does not hold — "
+                        + "the declaration will not be applied at the next server start "
+                        + "under the current mod set"));
+            }
             for (ResourceKey<Level> dimension : injection.dimensions()) {
                 if (!dimensionExists.test(dimension)) {
                     issues.add(new Issue(Severity.WARN, id + ": dimension "
@@ -138,11 +157,19 @@ public final class InjectionDiagnostics {
             switch (injection) {
                 case WorldgenInjection.ForceBiomePlacement forced ->
                         checkReplacement(id, forced.replacement(), biomeExists, issues);
-                case WorldgenInjection.ReplaceBiomePartially partial ->
-                        checkReplacement(id, partial.replacement(), biomeExists, issues);
-                case WorldgenInjection.ReplaceBiomeFully fully ->
-                        checkReplacement(id, fully.replacement(), biomeExists, issues);
+                case WorldgenInjection.ReplaceBiomePartially partial -> {
+                    checkReplacement(id, partial.replacement(), biomeExists, issues);
+                    checkTargets(id, partial.targets(), issues);
+                }
+                case WorldgenInjection.ReplaceBiomeFully fully -> {
+                    checkReplacement(id, fully.replacement(), biomeExists, issues);
+                    checkTargets(id, fully.targets(), issues);
+                }
                 case WorldgenInjection.AddBiomePoints addPoints -> {
+                    if (addPoints.points().isEmpty()) {
+                        issues.add(new Issue(Severity.WARN, id + ": add_points declares no "
+                                + "points — it can never change any biome"));
+                    }
                     if (terrablenderLoaded) {
                         issues.add(new Issue(Severity.WARN, id + ": add_points will be skipped"
                                 + " — TerraBlender is loaded and keeps its own search tree over"
@@ -174,6 +201,14 @@ public final class InjectionDiagnostics {
             }
         }
         return issues;
+    }
+
+    private static void checkTargets(String id, com.kuronami.isekaiapi.api.remap.BiomeSelection targets,
+                                     List<Issue> issues) {
+        if (targets.isEmpty()) {
+            issues.add(new Issue(Severity.WARN, id + ": targets select nothing (no biome keys "
+                    + "or tags) — the replacement can never trigger"));
+        }
     }
 
     private static void checkReplacement(String id, ResourceKey<Biome> replacement,

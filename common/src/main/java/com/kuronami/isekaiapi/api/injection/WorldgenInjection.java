@@ -173,7 +173,7 @@ public sealed interface WorldgenInjection
                 LoadPredicate.CODEC.optionalFieldOf("predicate", LoadPredicate.ALWAYS).forGetter(WrapNoiseRouter::predicate),
                 RouterField.CODEC.fieldOf("target").forGetter(WrapNoiseRouter::target),
                 Operation.CODEC.fieldOf("operation").forGetter(WrapNoiseRouter::operation),
-                DensityFunction.DIRECT_CODEC.fieldOf("function").forGetter(WrapNoiseRouter::function))
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("function").forGetter(WrapNoiseRouter::function))
                 .apply(i, WrapNoiseRouter::new));
 
         /** One of the fifteen density-function fields of a noise router. @since 3.2.0 */

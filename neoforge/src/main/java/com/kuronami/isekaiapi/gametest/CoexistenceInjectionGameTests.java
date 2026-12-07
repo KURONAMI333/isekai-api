@@ -100,18 +100,41 @@ public final class CoexistenceInjectionGameTests {
                 DensityFunctions.constant(1.0));
         var rebuilt = NoiseSettingsRebuilder.rebuild(originalHolder.value(), List.of(surface), List.of(wrap));
 
-        ((NoiseSettingsReplaceable) (Object) generator).isekai$replaceSettings(Holder.direct(rebuilt));
+        ((NoiseSettingsReplaceable) (Object) generator).isekai$replaceSettings(
+                WorldgenInjectionApplier.settingsHolderFor(originalHolder, rebuilt, registryAccess));
 
         if (generator.generatorSettings().value() != rebuilt) {
             helper.fail("generator must carry the rebuilt settings", net.minecraft.core.BlockPos.ZERO);
         }
+        // The holder keeps the original registry key: is()/unwrapKey() answer
+        // for overworld (other mods' dimension checks), stable() agrees, and
+        // the codec writes the key name only — nothing inline reaches
+        // level.dat, so the world stays openable without this mod.
+        var settingsKey = generator.generatorSettings().unwrapKey();
+        if (settingsKey.isEmpty() || !settingsKey.get().location().equals(
+                net.minecraft.resources.ResourceLocation.parse("minecraft:overworld"))) {
+            helper.fail("rebuilt settings must keep the overworld key, got " + settingsKey,
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+        if (!generator.generatorSettings().is(NoiseGeneratorSettings.OVERWORLD)) {
+            helper.fail("generatorSettings().is(overworld) must survive the swap",
+                    net.minecraft.core.BlockPos.ZERO);
+        }
         if (!generator.stable(NoiseGeneratorSettings.OVERWORLD)) {
-            helper.fail("stable(overworld) must survive a direct-holder swap: the original key is "
-                    + "remembered even though the rebuilt settings are keyless",
+            helper.fail("stable(overworld) must survive the swap",
                     net.minecraft.core.BlockPos.ZERO);
         }
         if (generator.stable(NoiseGeneratorSettings.NETHER)) {
             helper.fail("stable(nether) must stay false on an overworld-keyed generator",
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+        var encoded = NoiseGeneratorSettings.CODEC.encodeStart(
+                        RegistryOps.create(JsonOps.INSTANCE, registryAccess),
+                        generator.generatorSettings())
+                .getOrThrow(msg -> new AssertionError("settings encode failed: " + msg));
+        if (!encoded.isJsonPrimitive() || !encoded.getAsJsonPrimitive().isString()
+                || !"minecraft:overworld".equals(encoded.getAsString())) {
+            helper.fail("level.dat must carry the settings key name only, got " + encoded,
                     net.minecraft.core.BlockPos.ZERO);
         }
         helper.succeed();
@@ -213,6 +236,114 @@ public final class CoexistenceInjectionGameTests {
                 "{\"type\":\"minecraft:fixed\",\"biome\":\"minecraft:plains\"}");
         if (BiomePointsApplier.apply(fixed, List.of(added), biomeLookup)) {
             helper.fail("add_points on a fixed source must be skipped",
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void addPointsAfterValidateStillJoinPossibleBiomesAndFeatures(GameTestHelper helper) {
+        // The integrated server calls generator.validate() (memoizing
+        // possibleBiomes and featuresPerStep) BEFORE the applier runs.
+        // Points added afterwards must still enter possibleBiomes() and —
+        // after the platform features refresh — the decoration steps.
+        String point = "\"parameters\":{\"temperature\":[-1.0,-1.0],\"humidity\":[0.0,0.0],"
+                + "\"continentalness\":[0.0,0.0],\"erosion\":[0.0,0.0],\"depth\":[0.0,0.0],"
+                + "\"weirdness\":[0.0,0.0],\"offset\":0.0}";
+        BiomeSource decoded = decodeSource(helper,
+                "{\"type\":\"minecraft:multi_noise\",\"biomes\":[{"
+                        + point + ",\"biome\":\"minecraft:plains\"}]}");
+        var registryAccess = helper.getLevel().registryAccess();
+        var settingsHolder = registryAccess.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .get(NoiseGeneratorSettings.OVERWORLD)
+                .orElseThrow(() -> new AssertionError("overworld noise settings missing"));
+        var generator = new NoiseBasedChunkGenerator(decoded, settingsHolder);
+
+        generator.validate();
+        boolean jungleBefore = decoded.possibleBiomes().stream()
+                .anyMatch(b -> b.unwrapKey().map(k -> k.location().toString())
+                        .orElse("").equals("minecraft:jungle"));
+        if (jungleBefore) {
+            helper.fail("precondition broken: jungle must not be possible before add_points",
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+
+        var biomeLookup = registryAccess.lookupOrThrow(Registries.BIOME);
+        var added = new WorldgenInjection.AddBiomePoints.ClimatePointEntry(
+                new Climate.ParameterPoint(
+                        Climate.Parameter.point(1.0f),
+                        Climate.Parameter.point(0.0f),
+                        Climate.Parameter.point(0.0f),
+                        Climate.Parameter.point(0.0f),
+                        Climate.Parameter.point(0.0f),
+                        Climate.Parameter.point(0.0f),
+                        0L),
+                biomeKey("minecraft:jungle"));
+        if (!BiomePointsApplier.apply(decoded, List.of(added), biomeLookup)) {
+            helper.fail("add_points must apply after validate()", net.minecraft.core.BlockPos.ZERO);
+            return;
+        }
+
+        boolean jungleAfter = decoded.possibleBiomes().stream()
+                .anyMatch(b -> b.unwrapKey().map(k -> k.location().toString())
+                        .orElse("").equals("minecraft:jungle"));
+        if (!jungleAfter) {
+            helper.fail("possibleBiomes() must include the added biome even though validate() "
+                    + "memoized it first (decoration retains against this set)",
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+
+        com.kuronami.isekaiapi.platform.IsekaiPlatforms.get().refreshFeaturesPerStep(generator);
+        var accessor = (com.kuronami.isekaiapi.mixin.ChunkGeneratorBiomeSourceAccessor) (Object) generator;
+        var afterFeatures = accessor.isekai$featuresPerStep().get().stream()
+                .flatMap(step -> step.features().stream())
+                .collect(java.util.stream.Collectors.toSet());
+        var jungle = biomeLookup.get(biomeKey("minecraft:jungle"))
+                .orElseThrow(() -> new AssertionError("jungle biome missing"));
+        var jungleFeatures = jungle.value().getGenerationSettings().features().stream()
+                .flatMap(set -> set.stream())
+                .map(net.minecraft.core.Holder::value)
+                .collect(java.util.stream.Collectors.toSet());
+        if (!afterFeatures.containsAll(jungleFeatures)) {
+            helper.fail("refreshed featuresPerStep must contain every jungle feature "
+                    + "(missing " + jungleFeatures.stream().filter(f -> !afterFeatures.contains(f)).count()
+                    + " of " + jungleFeatures.size() + ")", net.minecraft.core.BlockPos.ZERO);
+        }
+        // NeoForge keeps featuresPerStep as a Lazy: a later refresh must not
+        // ClassCastException (the P1 failure mode).
+        try {
+            generator.refreshFeaturesPerStep();
+        } catch (ClassCastException e) {
+            helper.fail("refreshFeaturesPerStep after our refresh must not ClassCastException: " + e,
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void wrapNoiseRouterDecodesRegistryNameReferences(GameTestHelper helper) {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
+        String noiseRef = "{\"type\":\"isekai_api:wrap_noise_router\","
+                + "\"dimensions\":[\"minecraft:overworld\"],\"target\":\"final_density\","
+                + "\"operation\":\"multiply\","
+                + "\"function\":{\"type\":\"minecraft:noise\",\"noise\":\"minecraft:ridge\","
+                + "\"xz_scale\":1.0,\"y_scale\":1.0}}";
+        var decoded = WorldgenInjection.CODEC.parse(ops, JsonParser.parseString(noiseRef))
+                .getOrThrow(msg -> new AssertionError("noise-name function did not decode: " + msg));
+        if (!(decoded instanceof WorldgenInjection.WrapNoiseRouter wrap) || wrap.function() == null) {
+            helper.fail("expected a decoded wrap_noise_router with a function, got " + decoded,
+                    net.minecraft.core.BlockPos.ZERO);
+        }
+
+        String densityRef = "{\"type\":\"isekai_api:wrap_noise_router\","
+                + "\"dimensions\":[\"minecraft:overworld\"],\"target\":\"ridges\","
+                + "\"operation\":\"replace\",\"function\":\"minecraft:overworld/continents\"}";
+        var decodedNamed = WorldgenInjection.CODEC.parse(ops, JsonParser.parseString(densityRef))
+                .getOrThrow(msg -> new AssertionError("density-name function did not decode: " + msg));
+        if (!(decodedNamed instanceof WorldgenInjection.WrapNoiseRouter named) || named.function() == null) {
+            helper.fail("expected a decoded wrap_noise_router with a named function, got " + decodedNamed,
                     net.minecraft.core.BlockPos.ZERO);
         }
         helper.succeed();

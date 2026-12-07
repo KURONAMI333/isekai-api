@@ -167,4 +167,42 @@ class BiomeScaffolderTest {
                 () -> new BiomeScaffoldSpec.SpawnEntry(
                         ResourceLocation.parse("minecraft:zombie"), 10, 5, 1));
     }
+
+    @Test
+    void spawnEntryRejectsVanillaInvalidRows() {
+        // Vanilla's spawner codec wants a non-negative weight and positive
+        // pack counts; rows it would reject must not be constructible.
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new BiomeScaffoldSpec.SpawnEntry(
+                        ResourceLocation.parse("minecraft:zombie"), -1, 1, 4));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new BiomeScaffoldSpec.SpawnEntry(
+                        ResourceLocation.parse("minecraft:zombie"), 10, 0, 4));
+    }
+
+    @Test
+    void specRejectsNonFiniteClimateAndOutOfRangeColors() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> BiomeScaffoldSpec.builder().temperature(Float.NaN).build());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> BiomeScaffoldSpec.builder().downfall(Float.POSITIVE_INFINITY).build());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> BiomeScaffoldSpec.builder().skyColor(-1).build());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> BiomeScaffoldSpec.builder().waterColor(0x1000000).build());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> BiomeScaffoldSpec.builder().grassColorOverride(0x1000000).build());
+    }
+
+    @Test
+    void specRejectsMoreFeatureStepsThanDecorationHas() {
+        java.util.List<java.util.List<ResourceLocation>> tooMany = new java.util.ArrayList<>();
+        for (int i = 0; i <= GenerationStep.Decoration.values().length; i++) {
+            tooMany.add(List.of());
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new BiomeScaffoldSpec(true, 0.8F, net.minecraft.world.level.biome.Biome.TemperatureModifier.NONE,
+                        0.4F, 0, 0, 0, 0, java.util.OptionalInt.empty(), java.util.OptionalInt.empty(),
+                        java.util.Map.of(), tooMany, java.util.Map.of(), java.util.Map.of()));
+    }
 }

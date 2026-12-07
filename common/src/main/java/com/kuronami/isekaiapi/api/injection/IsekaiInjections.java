@@ -27,7 +27,19 @@ public interface IsekaiInjections {
 
     /**
      * Record {@code injection} under {@code id}, replacing any declaration
-     * already held under that id. Java registrations survive datapack reloads.
+     * already held under that id. Java registrations survive datapack reloads
+     * and server stops — they stay registered for later worlds in the same JVM
+     * until {@link #unregister} removes them, so register once at mod
+     * construction/setup rather than per world.
+     *
+     * <p>Registration only records the declaration; the applier runs at server
+     * start (NeoForge: at the tail of the biome-modifier pass, rescued by a
+     * highest-priority {@code ServerAboutToStartEvent} handler; Fabric: at
+     * {@code SERVER_STARTING}). Registering after levels exist has no effect
+     * on the running world — the declaration applies from the next server
+     * start. The reliable registration windows are therefore mod
+     * construction/common setup and, on NeoForge, a
+     * {@code ServerAboutToStartEvent} handler at {@code EventPriority.HIGHEST}.
      * @since 3.2.0
      */
     void register(ResourceLocation id, WorldgenInjection injection);

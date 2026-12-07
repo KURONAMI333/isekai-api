@@ -53,6 +53,32 @@ public record BiomeScaffoldSpec(
         Map<ResourceLocation, SpawnCost> spawnCosts) {
 
     public BiomeScaffoldSpec {
+        // Everything vanilla's biome codec accepts must hold here: finite
+        // climate numbers, 24-bit colours, and at most one feature list per
+        // decoration step. Violations would otherwise surface only when the
+        // rendered JSON fails to load in game.
+        if (!Float.isFinite(temperature)) {
+            throw new IllegalArgumentException("temperature must be finite, got " + temperature);
+        }
+        if (!Float.isFinite(downfall)) {
+            throw new IllegalArgumentException("downfall must be finite, got " + downfall);
+        }
+        checkColor("skyColor", skyColor);
+        checkColor("fogColor", fogColor);
+        checkColor("waterColor", waterColor);
+        checkColor("waterFogColor", waterFogColor);
+        if (grassColorOverride != null && grassColorOverride.isPresent()) {
+            checkColor("grassColorOverride", grassColorOverride.getAsInt());
+        }
+        if (foliageColorOverride != null && foliageColorOverride.isPresent()) {
+            checkColor("foliageColorOverride", foliageColorOverride.getAsInt());
+        }
+        if (features != null && features.size() > GenerationStep.Decoration.values().length) {
+            throw new IllegalArgumentException("features has " + features.size()
+                    + " step list(s); vanilla accepts at most "
+                    + GenerationStep.Decoration.values().length
+                    + " (one per GenerationStep.Decoration) — extra lists would be dropped");
+        }
         temperatureModifier = temperatureModifier == null
                 ? Biome.TemperatureModifier.NONE : temperatureModifier;
         grassColorOverride = grassColorOverride == null ? OptionalInt.empty() : grassColorOverride;
@@ -144,10 +170,27 @@ public record BiomeScaffoldSpec(
      * vanilla's biome JSON carries per spawner entry.
      * @since 3.2.0
      */
+    /** Require a packed 24-bit RGB colour (the range biome JSON carries). */
+    private static void checkColor(String name, int rgb) {
+        if (rgb < 0 || rgb > 0xFFFFFF) {
+            throw new IllegalArgumentException(name + " must be a 24-bit RGB value in "
+                    + "[0, 16777215], got " + rgb);
+        }
+    }
+
     public record SpawnEntry(ResourceLocation type, int weight, int minCount, int maxCount) {
 
         public SpawnEntry {
             Objects.requireNonNull(type, "type");
+            // Mirrors vanilla's spawner codec (positive pack counts,
+            // non-negative weight): a row vanilla would reject must not be
+            // renderable into JSON here.
+            if (weight < 0) {
+                throw new IllegalArgumentException("weight must be >= 0, got " + weight);
+            }
+            if (minCount < 1) {
+                throw new IllegalArgumentException("minCount must be >= 1, got " + minCount);
+            }
             if (minCount > maxCount) {
                 throw new IllegalArgumentException(
                         "minCount (" + minCount + ") must be smaller or equal to maxCount (" + maxCount + ")");

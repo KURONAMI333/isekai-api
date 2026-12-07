@@ -7,10 +7,12 @@
   "mixins": [
     "BeehiveDecoratorEmptyLogsMixin",
     "BiomeClimateAccessor",
+    "BiomeSourceAccessor",
     "ChunkGeneratorBiomeSourceAccessor",
     "ChunkGeneratorDecorationMixin",
     "ClimateParameterListAccessor",
     "ConfiguredFeatureBuildHeightMixin",
+    "HolderReferenceInvoker",
     "MultiNoiseBiomeSourceAccessor",
     "NaturalSpawnerChunkGenerationMixin",
     "NaturalSpawnerMobsAtMixin",
@@ -20,7 +22,8 @@
     "ProtoChunkDimensionMixin",
     "StructureFindValidGenerationPointMixin",
     "WorldDimensionsInvoker",
-    "WorldDimensionsStabilityMixin"
+    "WorldDimensionsStabilityMixin",
+    "WorldGenSettingsEncodeMixin"
   ],
   "client": [
     "ClientLevelSkyColorMixin"

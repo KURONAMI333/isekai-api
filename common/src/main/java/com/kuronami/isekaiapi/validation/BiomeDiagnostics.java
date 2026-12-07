@@ -30,10 +30,12 @@ import java.util.stream.Collectors;
  * <p>The checks, per biome:
  *
  * <ul>
- *   <li>the {@code features} table holds exactly one list per
- *       {@link GenerationStep.Decoration} step (ERROR otherwise — a short
- *       table means the biome JSON was hand-edited wrong, and vanilla
- *       tolerates it silently)</li>
+ *   <li>the {@code features} table holds one list per
+ *       {@link GenerationStep.Decoration} step: longer than the step count
+ *       is an ERROR (entries past the last step never run), shorter is INFO
+ *       (vanilla ships short tables for its code-built nether/end biomes and
+ *       tolerates short datapack tables by treating the tail steps as
+ *       empty)</li>
  *   <li>every referenced placed feature, configured carver and spawner
  *       entity type exists in its registry (ERROR per missing reference)</li>
  *   <li>the biome belongs to at least one of vanilla's dimension tags
@@ -102,8 +104,9 @@ public final class BiomeDiagnostics {
     /**
      * The facts one biome diagnosis needs, extracted from a live biome (or
      * built by hand in tests). Reference lists hold registry ids as the
-     * biome names them; {@code unboundReferences} counts live references
-     * whose holder has no registry key at all.
+     * biome names them (inline keyless references are valid and unlisted);
+     * {@code unboundReferences} counts spawner entity types that are not in
+     * the entity-type registry at all.
      */
     public record BiomeFacts(ResourceLocation id, float temperature, float downfall,
                              int featureSteps,
@@ -144,20 +147,22 @@ public final class BiomeDiagnostics {
         List<Issue> issues = new ArrayList<>();
         String id = facts.id().toString();
         int expectedSteps = GenerationStep.Decoration.values().length;
-        if (facts.featureSteps() != expectedSteps && "minecraft".equals(facts.id().getNamespace())) {
-            // Vanilla's code-built nether/end biomes carry short feature
-            // tables by construction (the builder only grows to the last
-            // non-empty step); that is not a truncated datapack table.
-            issues.add(new Issue(Severity.INFO, id + ": features table has "
-                    + facts.featureSteps() + " step(s)"
-                    + " (vanilla code-built biome; datapack biomes need one list per step)"));
-        } else if (facts.featureSteps() != expectedSteps) {
+        if (facts.featureSteps() > expectedSteps) {
+            // Steps past the last Decoration step are never iterated by
+            // generation, so extra lists silently drop their features.
             issues.add(new Issue(Severity.ERROR, id + ": features table has " + facts.featureSteps()
-                    + " step(s), expected " + expectedSteps + " (one per GenerationStep.Decoration)"));
+                    + " step(s), expected at most " + expectedSteps
+                    + " (one per GenerationStep.Decoration)"));
+        } else if (facts.featureSteps() < expectedSteps) {
+            // Short tables are valid: vanilla's own code-built nether/end
+            // biomes carry them, and the tail steps simply stay empty.
+            issues.add(new Issue(Severity.INFO, id + ": features table has "
+                    + facts.featureSteps() + " step(s), fewer than the " + expectedSteps
+                    + " GenerationStep.Decoration steps (missing tail steps stay empty)"));
         }
         if (facts.unboundReferences() > 0) {
             issues.add(new Issue(Severity.ERROR, id + ": " + facts.unboundReferences()
-                    + " feature/carver/spawner reference(s) have no registry key (unbound holder)"));
+                    + " spawner entit(y/ies) are not in the entity-type registry (unbound type)"));
         }
         for (ResourceLocation feature : facts.placedFeatures()) {
             if (!view.placedFeatures().contains(feature)) {
@@ -235,29 +240,22 @@ public final class BiomeDiagnostics {
         Biome biome = holder.value();
         var climate = ((BiomeClimateAccessor) (Object) biome).isekai$climateSettings();
 
+        // Keyless (inline) placed-feature / carver holders are valid vanilla
+        // data — the biome references the object directly — so they are not
+        // reported; only keyed references are checked against the registries.
         List<ResourceLocation> features = new ArrayList<>();
         int unbound = 0;
         var featureSteps = biome.getGenerationSettings().features();
         for (var stepFeatures : featureSteps) {
             for (Holder<PlacedFeature> feature : stepFeatures) {
-                var key = feature.unwrapKey();
-                if (key.isPresent()) {
-                    features.add(key.get().location());
-                } else {
-                    unbound++;
-                }
+                feature.unwrapKey().ifPresent(key -> features.add(key.location()));
             }
         }
 
         List<ResourceLocation> carvers = new ArrayList<>();
         for (GenerationStep.Carving step : GenerationStep.Carving.values()) {
             for (Holder<ConfiguredWorldCarver<?>> carver : biome.getGenerationSettings().getCarvers(step)) {
-                var key = carver.unwrapKey();
-                if (key.isPresent()) {
-                    carvers.add(key.get().location());
-                } else {
-                    unbound++;
-                }
+                carver.unwrapKey().ifPresent(key -> carvers.add(key.location()));
             }
         }
 
@@ -266,8 +264,15 @@ public final class BiomeDiagnostics {
         for (net.minecraft.world.entity.MobCategory category
                 : net.minecraft.world.entity.MobCategory.values()) {
             for (MobSpawnSettings.SpawnerData spawner : mobSettings.getMobs(category).unwrap()) {
+                // ENTITY_TYPE is a DefaultedRegistry: getKey answers the
+                // default (pig) for unregistered values instead of null, so
+                // registration is proven by the round trip, not the key.
                 ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(spawner.type);
-                if (key != null) {
+                boolean registered = key != null
+                        && BuiltInRegistries.ENTITY_TYPE.getHolder(
+                                ResourceKey.create(Registries.ENTITY_TYPE, key))
+                                .map(h -> h.value() == spawner.type).orElse(false);
+                if (registered) {
                     entities.add(key);
                 } else {
                     unbound++;

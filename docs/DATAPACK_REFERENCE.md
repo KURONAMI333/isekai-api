@@ -1349,7 +1349,40 @@ left exactly as loaded.
 
 Surface-rule additions and router wraps for one dimension compose into a single rebuilt
 noise settings, and the dimension's original settings key is preserved — an injected vanilla
-dimension keeps its stable (non-experimental) verdict.
+dimension keeps its stable (non-experimental) verdict, and its saved worldgen settings stay
+the original key reference, so a world saved with injections still opens after the mod jar
+is removed.
+
+How `priority` (lower runs first, ties break by declaration id) plays per variant:
+surface-rule prepends/appends and `force_placement`/`replace_partially` apply in that order
+(the lower number wins where rules overlap), while `wrap_noise_router` folds in that order —
+`(x + a) * b` and `(x * b) + a` are different terrain, so wrap order is part of the design.
+`replace_fully` does **not** chain: with `A -> B` and `B -> C` declared, A becomes B, not C.
+
+The `function` of a `wrap_noise_router` is a full density function, registry references
+included — a named noise (`{"type":"minecraft:noise","noise":"minecraft:ridge","xz_scale":1.0,"y_scale":1.0}`)
+or a named density function (`"minecraft:overworld/continents"`) both decode against the
+live registries at server start.
+
+```jsonc
+// data/<ns>/isekai/injection/points.json — one extra climate row (hot/wet) for mushroom fields
+{
+  "type": "isekai_api:add_points",
+  "dimensions": ["minecraft:overworld"],
+  "points": [{
+    "point": {
+      "temperature": [1.8, 2.0], "humidity": [0.7, 1.0],
+      "continentalness": [-0.2, 0.4], "erosion": [-0.4, 0.2],
+      "depth": [0.0, 0.3], "weirdness": [-0.3, 0.3], "offset": 0.0
+    },
+    "biome": "minecraft:mushroom_fields"
+  }]
+}
+```
+
+Every `point` carries the six climate spans (`temperature`, `humidity`, `continentalness`,
+`erosion`, `depth`, `weirdness`, each `[min, max]`) plus an `offset` — the same shape vanilla
+uses for its multi-noise `parameters`, under Isekai's `point` key.
 
 ### Load predicates (`predicate`)
 
@@ -1377,8 +1410,11 @@ is skipped entirely. `isekai_api:always` (the default), `isekai_api:mod_loaded`
 
 `validate injections` reports missing replacement/point biomes (ERROR), missing dimensions
 (WARN), declarations with no dimensions (WARN), the TerraBlender `add_points` skip (WARN),
-and `add_points` on a shared vanilla preset (WARN). `validate biome` checks each biome's
-feature-table length (one list per `GenerationStep.Decoration`, 11 in 1.21.1), placed-feature
+`add_points` on a shared vanilla preset (WARN), declarations whose load predicate currently
+does not hold (INFO), and empty `points`/`targets` (WARN). `validate biome` checks each biome's
+feature-table length (one list per `GenerationStep.Decoration`, 11 in 1.21.1; a longer table is
+an ERROR, a shorter one only INFO — vanilla ships short tables and treats the tail steps as
+empty), placed-feature
 / carver / spawner-entity references, membership in `#minecraft:is_overworld` /
 `#minecraft:is_nether` / `#minecraft:is_end` (WARN when in none), and extreme climate values
 (temperature outside `[-2.0, 3.0]`, downfall outside `[0.0, 1.0]` — WARN).

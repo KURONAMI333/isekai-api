@@ -12,6 +12,7 @@ import com.kuronami.isekaiapi.validation.IsekaiValidator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -48,6 +49,27 @@ import org.jetbrains.annotations.ApiStatus;
 public final class IsekaiLifecycle {
 
     private IsekaiLifecycle() {}
+
+    /**
+     * Rescue pass for coexistence injections: declarations registered from a
+     * {@code ServerAboutToStartEvent} handler arrive after
+     * {@code ServerLifecycleHooks.runModifiers} (where the main pass runs at
+     * the tail), so without this they would be silently missed. Running at
+     * {@code HIGHEST} priority with the applier's own level-existence guard
+     * keeps the rescue inside the pre-generation window; a repeat call with
+     * everything already applied is a quiet no-op.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onServerAboutToStartCoexistence(ServerAboutToStartEvent event) {
+        try {
+            WorldgenInjectionApplier.applyAll(event.getServer());
+        } catch (RuntimeException e) {
+            IsekaiApi.LOGGER.error("[Isekai] coexistence injection rescue pass failed; existing "
+                    + "dimensions generate without injections this session", e);
+            com.kuronami.isekaiapi.impl.IsekaiHealth.markDegraded(
+                    "coexistence injection rescue pass failed: " + e);
+        }
+    }
 
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
@@ -189,9 +211,12 @@ public final class IsekaiLifecycle {
         // Clear consumer-declared worldshapes so a Java-side declaration from this world
         // doesn't leak into the next one (JSON declarations re-apply on the next reload).
         IsekaiInternal.clearDeclarations();
-        // Coexistence declarations and their applied marks belong to this
-        // world's generators; the next start re-registers from datapacks and
-        // re-applies against its own stems.
+        // Datapack-sourced coexistence declarations and the applied marks
+        // belong to this world's generators; the next start re-reads them
+        // from its datapacks and re-applies against its own stems. Java
+        // registrations deliberately survive (they are the consuming mod's,
+        // removed only by unregister) so a second world in this JVM still
+        // sees them.
         IsekaiInternal.clearInjections();
         WorldgenInjectionApplier.clear();
         // Drop the recorded per-dimension feature takeover sets and their filtered settings:

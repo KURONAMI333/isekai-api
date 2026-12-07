@@ -37,4 +37,8 @@ public interface ChunkGeneratorBiomeSourceAccessor {
     @Mutable
     @Accessor("featuresPerStep")
     void isekai$setFeaturesPerStep(Supplier<List<FeatureSorter.StepFeatureData>> featuresPerStep);
+
+    /** The feature-steps supplier currently installed (diagnostics/tests). */
+    @Accessor("featuresPerStep")
+    Supplier<List<FeatureSorter.StepFeatureData>> isekai$featuresPerStep();
 }

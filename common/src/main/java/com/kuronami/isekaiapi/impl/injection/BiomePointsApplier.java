@@ -1,8 +1,11 @@
 package com.kuronami.isekaiapi.impl.injection;
 
+import com.google.common.base.Suppliers;
+import com.google.common.collect.ImmutableSet;
 import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.injection.WorldgenInjection;
 import com.kuronami.isekaiapi.biomesource.OverrideBiomeSource;
+import com.kuronami.isekaiapi.mixin.BiomeSourceAccessor;
 import com.kuronami.isekaiapi.mixin.ClimateParameterListAccessor;
 import com.kuronami.isekaiapi.mixin.MultiNoiseBiomeSourceAccessor;
 import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
@@ -16,9 +19,11 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.WeakHashMap;
 
 /**
  * Applies {@code add_points} declarations: new climate rows appended to a
@@ -35,19 +40,28 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>A point whose biome key does not resolve — skip that point.</li>
  *   <li>A point already added to the same list instance — skip it, so a
  *       repeated applier pass or two dimensions sharing one preset never
- *       duplicates rows.</li>
+ *       duplicates rows. Applied rows are recorded only after the mutation
+ *       succeeds, keyed by weak identity of the parameter list.</li>
  * </ul>
  *
- * <p>When the source draws from a shared preset, the preset's own list is
- * extended in place and every dimension using that preset gains the points;
- * that is logged at {@code WARN} because it reaches beyond the named
- * dimension.
+ * <p>Right after the table mutation the source's memoized
+ * {@code possibleBiomes} supplier is replaced with one over the extended
+ * rows: the integrated server validates generators (computing that memo)
+ * before this applier runs, and without the reset the added biomes would be
+ * excluded from decoration. When the source draws from a shared preset, the
+ * preset's own list is extended in place and every dimension using that
+ * preset gains the points; that is logged at {@code WARN} because it reaches
+ * beyond the named dimension.
  */
 @ApiStatus.Internal
 public final class BiomePointsApplier {
 
-    /** Rows already added per parameter-list instance (by identity hash + row). */
-    private static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
+    /**
+     * Rows already added, per parameter-list instance. Weak keys: a list (and
+     * its registry) must not be pinned for the JVM's lifetime by this guard.
+     */
+    private static final Map<Climate.ParameterList<Holder<Biome>>, Set<String>> APPLIED =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private BiomePointsApplier() {}
 
@@ -83,7 +97,9 @@ public final class BiomePointsApplier {
                 left -> left,
                 preset -> preset.value().parameters());
 
+        Set<String> alreadyApplied = APPLIED.get(parameterList);
         List<Pair<Climate.ParameterPoint, Holder<Biome>>> additions = new ArrayList<>();
+        List<String> additionKeys = new ArrayList<>();
         for (WorldgenInjection.AddBiomePoints.ClimatePointEntry entry : points) {
             var holder = biomeLookup.get(entry.biome());
             if (holder.isEmpty()) {
@@ -91,9 +107,11 @@ public final class BiomePointsApplier {
                         entry.biome().location());
                 continue;
             }
-            String key = appliedKey(parameterList, entry.point(), holder.get());
-            if (!APPLIED.add(key)) continue;
+            String key = appliedKey(entry.point(), holder.get());
+            if (alreadyApplied != null && alreadyApplied.contains(key)) continue;
+            if (additionKeys.contains(key)) continue;
             additions.add(Pair.of(entry.point(), holder.get()));
+            additionKeys.add(key);
         }
         if (additions.isEmpty()) return false;
 
@@ -102,6 +120,20 @@ public final class BiomePointsApplier {
         var access = (ClimateParameterListAccessor) (Object) parameterList;
         access.isekai$setValues(extended);
         access.isekai$setIndex(Climate.RTree.create(extended));
+
+        // The mutation landed: only now record the rows as applied, refresh
+        // the memoized possible-biome set (it may already have been computed
+        // by an earlier generator validation), and refresh any Isekai
+        // delegating wrapper sitting on top of this source.
+        APPLIED.computeIfAbsent(parameterList, ignored ->
+                Collections.synchronizedSet(new java.util.HashSet<>())).addAll(additionKeys);
+        ((BiomeSourceAccessor) (Object) multiNoise).isekai$setPossibleBiomes(Suppliers.memoize(() ->
+                extended.stream().map(Pair::getSecond).distinct().collect(ImmutableSet.toImmutableSet())));
+        if (source instanceof CoexistenceBiomeSource coexistence) {
+            coexistence.resetPossibleBiomes();
+        } else if (source instanceof OverrideBiomeSource override) {
+            override.resetPossibleBiomes();
+        }
 
         if (either.right().isPresent()) {
             IsekaiApi.LOGGER.warn("[Isekai] add_points: extended the shared multi-noise preset {} "
@@ -138,12 +170,42 @@ public final class BiomePointsApplier {
         APPLIED.clear();
     }
 
-    private static String appliedKey(Climate.ParameterList<Holder<Biome>> parameterList,
-                                     Climate.ParameterPoint point, Holder<Biome> biome) {
+    /**
+     * Whether every resolvable row of {@code points} is already recorded on
+     * {@code source}'s table. The applier's late-pass guard uses this to tell
+     * "already applied, nothing to do" from "new work arriving after levels
+     * exist". Sources the applier would skip anyway (not multi-noise,
+     * TerraBlender present, unresolvable biomes) count as fully applied.
+     */
+    public static boolean fullyApplied(BiomeSource source,
+                                       List<WorldgenInjection.AddBiomePoints.ClimatePointEntry> points,
+                                       HolderGetter<Biome> biomeLookup) {
+        if (points.isEmpty()) return true;
+        if (IsekaiPlatforms.get().isModLoaded("terrablender")) return true;
+        BiomeSource effective = unwrap(source);
+        if (!(effective instanceof MultiNoiseBiomeSource multiNoise)) return true;
+        var either = ((MultiNoiseBiomeSourceAccessor) (Object) multiNoise).isekai$parameters();
+        Climate.ParameterList<Holder<Biome>> parameterList = either.map(
+                left -> left,
+                preset -> preset.value().parameters());
+        Set<String> applied;
+        synchronized (APPLIED) {
+            applied = APPLIED.get(parameterList);
+        }
+        if (applied == null) return false;
+        for (WorldgenInjection.AddBiomePoints.ClimatePointEntry entry : points) {
+            var holder = biomeLookup.get(entry.biome());
+            if (holder.isEmpty()) continue;
+            if (!applied.contains(appliedKey(entry.point(), holder.get()))) return false;
+        }
+        return true;
+    }
+
+    private static String appliedKey(Climate.ParameterPoint point, Holder<Biome> biome) {
         String biomeId = biome.unwrapKey()
                 .map(k -> k.location().toString())
                 .orElseGet(() -> "direct@" + System.identityHashCode(biome.value()));
-        return System.identityHashCode(parameterList) + "|" + point + "|" + biomeId;
+        return point + "|" + biomeId;
     }
 
     /** Peel Isekai's own delegating wrappers to find the underlying source. */
