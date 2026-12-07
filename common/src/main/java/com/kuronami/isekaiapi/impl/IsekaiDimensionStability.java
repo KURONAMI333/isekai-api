@@ -3,6 +3,7 @@ package com.kuronami.isekaiapi.impl;
 import com.kuronami.isekaiapi.biomesource.ClimateZonesBiomeSource;
 import com.kuronami.isekaiapi.biomesource.OverrideBiomeSource;
 import com.kuronami.isekaiapi.biomesource.RuleBiomeSource;
+import com.kuronami.isekaiapi.impl.injection.CoexistenceBiomeSource;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
@@ -45,8 +46,14 @@ public final class IsekaiDimensionStability {
     }
 
     private static boolean isIsekaiSource(BiomeSource source) {
-        return source instanceof OverrideBiomeSource
-                || source instanceof RuleBiomeSource
-                || source instanceof ClimateZonesBiomeSource;
+        // The coexistence wrapper is transparent here: a wrapped Isekai source
+        // still vouches for the dimension, a wrapped vanilla source does not.
+        BiomeSource current = source;
+        while (current instanceof CoexistenceBiomeSource coexistence) {
+            current = coexistence.delegate();
+        }
+        return current instanceof OverrideBiomeSource
+                || current instanceof RuleBiomeSource
+                || current instanceof ClimateZonesBiomeSource;
     }
 }

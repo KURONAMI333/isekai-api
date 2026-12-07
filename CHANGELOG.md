@@ -4,6 +4,25 @@ All notable changes to Isekai API follow this file. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Compatibility policy — how datapack
 and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
+## [3.2.0] — Unreleased
+
+### Added
+
+- **Coexistence layer (C layer): inject into existing dimensions without replacing them.**
+  Declarations are data — datapack JSON under `data/<ns>/isekai/injection/*.json` or Java
+  through `Isekai.injections()` — applied once at server start against the live level
+  stems. Six variants: `add_surface_rule` (prepend/append), `wrap_noise_router`
+  (add/multiply/min/max/replace on any of the 15 router fields), `force_placement`,
+  `replace_partially`, `replace_fully`, and `add_points` (new climate rows on a
+  multi-noise source). Every declaration carries `dimensions`, `priority`, and a
+  `predicate` (`always` / `mod_loaded` / `not` / `and` / `or`); biome replacements reuse
+  the existing `BiomeZone` and `BiomeSelection` vocabularies.
+- With no active declarations the layer is a strict no-op: generators, noise settings,
+  and climate tables are never touched, so a plain install leaves vanilla worldgen
+  byte-for-byte unchanged. Surface rules and router wraps compose into a single rebuilt
+  noise settings per dimension, and the original settings key is preserved, so injected
+  vanilla dimensions keep their stable (non-experimental) verdict.
+
 ## [3.1.0] — Unreleased
 
 ### Fixed

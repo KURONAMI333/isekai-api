@@ -2,8 +2,10 @@ package com.kuronami.isekaiapi.impl;
 
 import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.Isekai;
+import com.kuronami.isekaiapi.api.injection.IsekaiInjections;
 import com.kuronami.isekaiapi.api.query.IsekaiQuery;
 import com.kuronami.isekaiapi.api.remap.IsekaiRemap;
+import com.kuronami.isekaiapi.impl.injection.IsekaiInjectionsImpl;
 import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.ApiStatus;
@@ -22,6 +24,7 @@ public final class IsekaiInternal {
 
     private static final IsekaiQueryImpl QUERY = new IsekaiQueryImpl();
     private static final IsekaiRemapImpl REMAP = new IsekaiRemapImpl();
+    private static final IsekaiInjectionsImpl INJECTIONS = new IsekaiInjectionsImpl();
 
     private IsekaiInternal() {}
 
@@ -33,6 +36,16 @@ public final class IsekaiInternal {
     /** Publicly-typed remap singleton — exposed via {@link Isekai#remap()}. */
     public static IsekaiRemap remap() {
         return REMAP;
+    }
+
+    /** Publicly-typed injections singleton — exposed via {@link Isekai#injections()}. */
+    public static IsekaiInjections injections() {
+        return INJECTIONS;
+    }
+
+    /** Impl-typed injections store, for the JSON reload pipeline. */
+    public static IsekaiInjectionsImpl injectionsImpl() {
+        return INJECTIONS;
     }
 
     /** Publish a freshly-scanned snapshot to the query cache. */
@@ -112,5 +125,14 @@ public final class IsekaiInternal {
      */
     public static void clearDeclarations() {
         REMAP.clearAll();
+    }
+
+    /**
+     * Clear consumer-declared injections on world shutdown, same rule as
+     * worldshapes: Java declarations must not leak into the next world, and
+     * JSON declarations re-apply from the datapack load of the next start.
+     */
+    public static void clearInjections() {
+        INJECTIONS.clearAll();
     }
 }

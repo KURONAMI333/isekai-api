@@ -10,6 +10,7 @@ import com.kuronami.isekaiapi.command.sub.SurveyCommand;
 import com.kuronami.isekaiapi.command.sub.ValidateCommand;
 import com.kuronami.isekaiapi.command.sub.VersionCommand;
 import com.kuronami.isekaiapi.fabric.FabricWorldshapeRunner;
+import com.kuronami.isekaiapi.lifecycle.IsekaiInjectionReloadListener;
 import com.kuronami.isekaiapi.lifecycle.IsekaiReloadListener;
 import com.kuronami.isekaiapi.network.AtmosphereSyncPayload;
 import com.kuronami.isekaiapi.network.AtmosphereSyncServer;
@@ -71,8 +72,11 @@ public final class FabricIsekaiApi implements ModInitializer {
                 identifiable(IsekaiReloadListener.forSingleLayer(), id("worldshape_reload")));
         reloadHelper.registerReloadListener(
                 identifiable(IsekaiReloadListener.forLayered(), id("layered_worldshape_reload")));
-        IsekaiApi.LOGGER.info("[Isekai] reload listeners registered: {} + {}",
-                IsekaiReloadListener.WORLDSHAPE_DIR, IsekaiReloadListener.LAYERED_DIR);
+        reloadHelper.registerReloadListener(
+                identifiable(IsekaiInjectionReloadListener.create(), id("injection_reload")));
+        IsekaiApi.LOGGER.info("[Isekai] reload listeners registered: {} + {} + {}",
+                IsekaiReloadListener.WORLDSHAPE_DIR, IsekaiReloadListener.LAYERED_DIR,
+                IsekaiInjectionReloadListener.INJECTION_DIR);
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             platform.setCurrentServer(server);

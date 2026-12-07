@@ -37,3 +37,6 @@ accessible	method	net/minecraft/world/level/levelgen/feature/treedecorators/Tree
 accessible	class	net/minecraft/world/level/biome/Biome$ClimateSettings
 accessible	method	net/minecraft/world/level/biome/Biome$ClimateSettings	<init>	(ZFLnet/minecraft/world/level/biome/Biome$TemperatureModifier;F)V
 accessible	method	net/minecraft/world/level/biome/MobSpawnSettings	<init>	(FLjava/util/Map;Ljava/util/Map;)V
+
+# Climate.RTree — see accesstransformer.cfg (Fabric mirror).
+accessible	class	net/minecraft/world/level/biome/Climate$RTree

@@ -4,6 +4,9 @@ import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.biomesource.OverrideBiomeSource;
 import com.kuronami.isekaiapi.biomesource.RuleBiomeSource;
 import com.kuronami.isekaiapi.impl.IsekaiInternal;
+import com.kuronami.isekaiapi.impl.injection.CoexistenceBiomeSource;
+import com.kuronami.isekaiapi.impl.injection.WorldgenInjectionApplier;
+import com.kuronami.isekaiapi.lifecycle.IsekaiInjectionReloadListener;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
 import com.kuronami.isekaiapi.validation.IsekaiValidator;
 import net.minecraft.resources.ResourceLocation;
@@ -141,6 +144,7 @@ public final class IsekaiLifecycle {
     private static boolean needsSeed(BiomeSource source) {
         if (source instanceof RuleBiomeSource rule) return !rule.isBound();
         if (source instanceof OverrideBiomeSource override) return !override.isBound();
+        if (source instanceof CoexistenceBiomeSource coexistence) return !coexistence.isBound();
         return false;
     }
 
@@ -150,6 +154,8 @@ public final class IsekaiLifecycle {
             rule.bindWorldSeed(worldSeed);
         } else if (source instanceof OverrideBiomeSource override) {
             override.bindWorldSeed(worldSeed);
+        } else if (source instanceof CoexistenceBiomeSource coexistence) {
+            coexistence.bindWorldSeed(worldSeed);
         }
     }
 
@@ -166,7 +172,8 @@ public final class IsekaiLifecycle {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             BiomeSource biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
             if (!needsSeed(biomeSource)) continue;
-            String kind = biomeSource instanceof OverrideBiomeSource ? "override" : "rule";
+            String kind = biomeSource instanceof OverrideBiomeSource ? "override"
+                    : biomeSource instanceof CoexistenceBiomeSource ? "coexistence" : "rule";
             IsekaiApi.LOGGER.warn("[Isekai] {}: {} biome source never received the world seed — "
                     + "its seed-dependent zones will draw the same pattern in every world. This "
                     + "dimension was created outside the normal level-load path.",
@@ -182,6 +189,11 @@ public final class IsekaiLifecycle {
         // Clear consumer-declared worldshapes so a Java-side declaration from this world
         // doesn't leak into the next one (JSON declarations re-apply on the next reload).
         IsekaiInternal.clearDeclarations();
+        // Coexistence declarations and their applied marks belong to this
+        // world's generators; the next start re-registers from datapacks and
+        // re-applies against its own stems.
+        IsekaiInternal.clearInjections();
+        WorldgenInjectionApplier.clear();
         // Drop the recorded per-dimension feature takeover sets and their filtered settings:
         // they belong to the modifier pass of the world that is stopping.
         com.kuronami.isekaiapi.impl.DimensionFeatureScope.clearAll();
@@ -281,10 +293,12 @@ public final class IsekaiLifecycle {
         // Register one listener per JSON directory so each runs on its own worker batch.
         event.addListener(IsekaiReloadListener.forSingleLayer());
         event.addListener(IsekaiReloadListener.forLayered());
+        event.addListener(IsekaiInjectionReloadListener.create());
         // Refresh the VanillaRuleSnapshot so tag indices, biome step indices, and
         // per-dim VerticalRange overrides reflect the post-reload registry state.
         event.addListener(new SnapshotRefreshListener());
-        IsekaiApi.LOGGER.info("[Isekai] reload listeners registered: {} + {} + snapshot-refresh",
-                IsekaiReloadListener.WORLDSHAPE_DIR, IsekaiReloadListener.LAYERED_DIR);
+        IsekaiApi.LOGGER.info("[Isekai] reload listeners registered: {} + {} + {} + snapshot-refresh",
+                IsekaiReloadListener.WORLDSHAPE_DIR, IsekaiReloadListener.LAYERED_DIR,
+                IsekaiInjectionReloadListener.INJECTION_DIR);
     }
 }

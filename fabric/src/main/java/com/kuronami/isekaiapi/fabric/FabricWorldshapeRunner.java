@@ -18,6 +18,8 @@ import com.kuronami.isekaiapi.impl.DimensionFeatureScope;
 import com.kuronami.isekaiapi.impl.IsekaiHealth;
 import com.kuronami.isekaiapi.impl.IsekaiInternal;
 import com.kuronami.isekaiapi.impl.MobSpawnScope;
+import com.kuronami.isekaiapi.impl.injection.CoexistenceBiomeSource;
+import com.kuronami.isekaiapi.impl.injection.WorldgenInjectionApplier;
 import com.kuronami.isekaiapi.impl.VanillaRuleSnapshot;
 import com.kuronami.isekaiapi.network.AtmosphereSyncServer;
 import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
@@ -150,6 +152,15 @@ public final class FabricWorldshapeRunner {
         if (applyWorldshapes(server)) biomeEditsFlushed = true;
         if (biomeEditsFlushed) refreshFeaturesPerStep(server);
         applyStructureOverrides(server);
+        // Coexistence injections: the SERVER_STARTING pass runs before levels
+        // are prepared, so wrapped generators are the ones generation samples.
+        // The applier's per-generator guard makes the repeat passes no-ops.
+        try {
+            WorldgenInjectionApplier.applyAll(server);
+        } catch (RuntimeException e) {
+            IsekaiApi.LOGGER.error("[Isekai] Fabric coexistence injection pass failed; existing "
+                    + "dimensions generate without injections this session", e);
+        }
 
         if (server.isRunning()) validateAll(server);
     }
@@ -205,7 +216,8 @@ public final class FabricWorldshapeRunner {
         for (ServerLevel level : server.getAllLevels()) {
             BiomeSource biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
             if (!needsSeed(biomeSource)) continue;
-            String kind = biomeSource instanceof OverrideBiomeSource ? "override" : "rule";
+            String kind = biomeSource instanceof OverrideBiomeSource ? "override"
+                    : biomeSource instanceof CoexistenceBiomeSource ? "coexistence" : "rule";
             IsekaiApi.LOGGER.warn("[Isekai] {}: {} biome source never received the world seed — "
                     + "its seed-dependent zones will draw the same pattern in every world. This "
                     + "dimension was created outside the normal level-load path.",
@@ -223,6 +235,8 @@ public final class FabricWorldshapeRunner {
         platform.setCurrentServer(null);
         IsekaiInternal.invalidateSnapshot();
         IsekaiInternal.clearDeclarations();
+        IsekaiInternal.clearInjections();
+        WorldgenInjectionApplier.clear();
         DimensionFeatureScope.clearAll();
         MobSpawnScope.clear();
         CarverScope.clearAll();
@@ -242,6 +256,7 @@ public final class FabricWorldshapeRunner {
     private static boolean needsSeed(BiomeSource source) {
         if (source instanceof RuleBiomeSource rule) return !rule.isBound();
         if (source instanceof OverrideBiomeSource override) return !override.isBound();
+        if (source instanceof CoexistenceBiomeSource coexistence) return !coexistence.isBound();
         return false;
     }
 
@@ -250,6 +265,8 @@ public final class FabricWorldshapeRunner {
             rule.bindWorldSeed(worldSeed);
         } else if (source instanceof OverrideBiomeSource override) {
             override.bindWorldSeed(worldSeed);
+        } else if (source instanceof CoexistenceBiomeSource coexistence) {
+            coexistence.bindWorldSeed(worldSeed);
         }
     }
 
