@@ -9,12 +9,17 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.NoiseRouterData;
 import net.minecraft.world.level.levelgen.Noises;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.material.MaterialRules;
 import net.minecraft.world.level.levelgen.material.condition.MaterialCondition;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.OreVeinRule;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
+
+import java.util.List;
 
 import org.jetbrains.annotations.ApiStatus;
 
@@ -22,7 +27,7 @@ import org.jetbrains.annotations.ApiStatus;
  * The vanilla overworld surface-rule tree, rebuilt from runtime worldgen factories only
  * ({@link MaterialRules}, {@link Noises}, {@link VerticalAnchor}, {@link Biomes}, {@link Blocks}).
  *
- * <p>This is the same tree Mojang authors in {@code net.minecraft.data.worldgen.SurfaceRuleData}
+ * <p>This is the same tree Mojang authors in {@code net.minecraft.data.worldgen.material.OverworldMaterialRules}
  * — but that class lives in the {@code net.minecraft.data} (datagen) package, which is not a
  * guaranteed part of a running server's classpath, and it only exists to <em>emit</em> the
  * expanded 30&nbsp;KB {@code surface_rule} JSON baked into {@code overworld.json} at data-gen
@@ -52,16 +57,16 @@ public final class VanillaOverworldSurface {
         var server = IsekaiPlatforms.get().currentServer();
         synchronized (VanillaOverworldSurface.class) {
             if (TREE == null || treeServer != server) {
-                TREE = buildTree(liveBiomes());
+                TREE = buildTree(liveBiomes(), server == null ? null : server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION));
                 treeServer = server;
             }
             return TREE;
         }
     }
 
-    /** Build the tree against a fixed biome getter (unit tests pass a vanilla lookup). */
-    static MaterialRule buildTree(HolderGetter<Biome> biomes) {
-        return overworldLike(biomes, true, false, true);
+    /** Build the tree against fixed getters (unit tests pass a vanilla lookup). */
+    static MaterialRule buildTree(HolderGetter<Biome> biomes, HolderGetter<DensityFunction> functions) {
+        return overworldLike(biomes, functions, true, false, true);
     }
 
     private static MaterialCondition isBiome(HolderGetter<Biome> biomes, ResourceKey<Biome>... keys) {
@@ -100,10 +105,10 @@ public final class VanillaOverworldSurface {
     }
 
     /**
-     * Faithful port of {@code SurfaceRuleData.overworldLike}. Only symbol changes vs. vanilla:
+     * Faithful port of the vanilla 26.3 overworld material rules. Only symbol changes vs. vanilla:
      * the block-state constants are inlined via {@link #state(Block)} instead of static fields.
      */
-    private static MaterialRule overworldLike(HolderGetter<Biome> biomes, boolean aboveGround, boolean bedrockRoof, boolean bedrockFloor) {
+    private static MaterialRule overworldLike(HolderGetter<Biome> biomes, HolderGetter<DensityFunction> functions, boolean aboveGround, boolean bedrockRoof, boolean bedrockFloor) {
         MaterialRule air = state(Blocks.AIR);
         MaterialRule bedrock = state(Blocks.BEDROCK);
         MaterialRule whiteTerracotta = state(Blocks.DYED_TERRACOTTA.white());
@@ -128,6 +133,8 @@ public final class VanillaOverworldSurface {
         MaterialRule powderSnow = state(Blocks.POWDER_SNOW);
         MaterialRule ice = state(Blocks.ICE);
         MaterialRule water = state(Blocks.WATER);
+        MaterialRule cinnabar = state(Blocks.CINNABAR);
+        MaterialRule sulfur = state(Blocks.SULFUR);
 
         MaterialCondition yBelow97 = MaterialRules.yBlockCheck(VerticalAnchor.absolute(97), 2);
         MaterialCondition yBelow256 = MaterialRules.yBlockCheck(VerticalAnchor.absolute(256), 0);
@@ -137,17 +144,22 @@ public final class VanillaOverworldSurface {
         MaterialCondition yBelow62 = MaterialRules.yBlockCheck(VerticalAnchor.absolute(62), 0);
         MaterialCondition yBelow63 = MaterialRules.yBlockCheck(VerticalAnchor.absolute(63), 0);
         MaterialCondition waterM1 = MaterialRules.waterBlockCheck(-1, 0);
-        MaterialCondition water0 = MaterialRules.waterBlockCheck(0, 0);
         MaterialCondition waterStartM6 = MaterialRules.waterStartCheck(-6, -1);
         MaterialCondition hole = MaterialRules.hole();
         MaterialCondition frozenOcean = isBiome(biomes, Biomes.FROZEN_OCEAN, Biomes.DEEP_FROZEN_OCEAN);
         MaterialCondition steep = MaterialRules.steep();
 
-        MaterialRule grassSurface = MaterialRules.sequence(MaterialRules.ifTrue(water0, grassBlock), dirt);
+        MaterialRule grassSurface = MaterialRules.sequence(MaterialRules.ifTrue(waterM1, grassBlock), dirt);
         MaterialRule sandSurface = MaterialRules.sequence(MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false, CaveSurface.CEILING), sandstone), sand);
         MaterialRule gravelSurface = MaterialRules.sequence(MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false, CaveSurface.CEILING), stone), gravel);
         MaterialCondition beachBiomes = isBiome(biomes, Biomes.WARM_OCEAN, Biomes.BEACH, Biomes.SNOWY_BEACH);
         MaterialCondition desert = isBiome(biomes, Biomes.DESERT);
+
+        MaterialRule sulfurCaveBands = MaterialRules.sequence(
+            MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, -0.4F, -0.1F), cinnabar),
+            MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, 0.0, 0.4F), sulfur),
+            MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, 0.4F), cinnabar)
+        );
 
         MaterialRule stonyAndDesert = MaterialRules.sequence(
             MaterialRules.ifTrue(
@@ -161,13 +173,15 @@ public final class VanillaOverworldSurface {
             MaterialRules.ifTrue(isBiome(biomes, Biomes.WINDSWEPT_HILLS), MaterialRules.ifTrue(surfaceNoiseAbove(1.0), stone)),
             MaterialRules.ifTrue(beachBiomes, sandSurface),
             MaterialRules.ifTrue(desert, sandSurface),
-            MaterialRules.ifTrue(isBiome(biomes, Biomes.DRIPSTONE_CAVES), stone)
+            MaterialRules.ifTrue(isBiome(biomes, Biomes.DRIPSTONE_CAVES), stone),
+            MaterialRules.ifTrue(isBiome(biomes, Biomes.SULFUR_CAVES), MaterialRules.sequence(sulfurCaveBands, stone)),
+            MaterialRules.ifTrue(isBiome(biomes, Biomes.MANGROVE_SWAMP), mud)
         );
         MaterialRule powderSnow45 = MaterialRules.ifTrue(
-            MaterialRules.noiseCondition2d(Noises.POWDER_SNOW, 0.45, 0.58), MaterialRules.ifTrue(water0, powderSnow)
+            MaterialRules.noiseCondition2d(Noises.POWDER_SNOW, 0.45, 0.58), MaterialRules.ifTrue(waterM1, powderSnow)
         );
         MaterialRule powderSnow35 = MaterialRules.ifTrue(
-            MaterialRules.noiseCondition2d(Noises.POWDER_SNOW, 0.35, 0.6), MaterialRules.ifTrue(water0, powderSnow)
+            MaterialRules.noiseCondition2d(Noises.POWDER_SNOW, 0.35, 0.6), MaterialRules.ifTrue(waterM1, powderSnow)
         );
         MaterialRule highSurface = MaterialRules.sequence(
             MaterialRules.ifTrue(
@@ -176,7 +190,7 @@ public final class VanillaOverworldSurface {
                     MaterialRules.ifTrue(steep, packedIce),
                     MaterialRules.ifTrue(MaterialRules.noiseCondition2d(Noises.PACKED_ICE, -0.5, 0.2), packedIce),
                     MaterialRules.ifTrue(MaterialRules.noiseCondition2d(Noises.ICE, -0.0625, 0.025), ice),
-                    MaterialRules.ifTrue(water0, snowBlock)
+                    MaterialRules.ifTrue(waterM1, snowBlock)
                 )
             ),
             MaterialRules.ifTrue(
@@ -184,7 +198,7 @@ public final class VanillaOverworldSurface {
                 MaterialRules.sequence(
                     MaterialRules.ifTrue(steep, stone),
                     powderSnow45,
-                    MaterialRules.ifTrue(water0, snowBlock)
+                    MaterialRules.ifTrue(waterM1, snowBlock)
                 )
             ),
             MaterialRules.ifTrue(isBiome(biomes, Biomes.JAGGED_PEAKS), stone),
@@ -200,7 +214,6 @@ public final class VanillaOverworldSurface {
                     gravelSurface
                 )
             ),
-            MaterialRules.ifTrue(isBiome(biomes, Biomes.MANGROVE_SWAMP), mud),
             dirt
         );
         MaterialRule midSurface = MaterialRules.sequence(
@@ -210,7 +223,7 @@ public final class VanillaOverworldSurface {
                     MaterialRules.ifTrue(steep, packedIce),
                     MaterialRules.ifTrue(MaterialRules.noiseCondition2d(Noises.PACKED_ICE, 0.0, 0.2), packedIce),
                     MaterialRules.ifTrue(MaterialRules.noiseCondition2d(Noises.ICE, 0.0, 0.025), ice),
-                    MaterialRules.ifTrue(water0, snowBlock)
+                    MaterialRules.ifTrue(waterM1, snowBlock)
                 )
             ),
             MaterialRules.ifTrue(
@@ -218,18 +231,18 @@ public final class VanillaOverworldSurface {
                 MaterialRules.sequence(
                     MaterialRules.ifTrue(steep, stone),
                     powderSnow35,
-                    MaterialRules.ifTrue(water0, snowBlock)
+                    MaterialRules.ifTrue(waterM1, snowBlock)
                 )
             ),
             MaterialRules.ifTrue(
                 isBiome(biomes, Biomes.JAGGED_PEAKS),
                 MaterialRules.sequence(
-                    MaterialRules.ifTrue(steep, stone), MaterialRules.ifTrue(water0, snowBlock)
+                    MaterialRules.ifTrue(steep, stone), MaterialRules.ifTrue(waterM1, snowBlock)
                 )
             ),
             MaterialRules.ifTrue(
                 isBiome(biomes, Biomes.GROVE),
-                MaterialRules.sequence(powderSnow35, MaterialRules.ifTrue(water0, snowBlock))
+                MaterialRules.sequence(powderSnow35, MaterialRules.ifTrue(waterM1, snowBlock))
             ),
             stonyAndDesert,
             MaterialRules.ifTrue(
@@ -249,9 +262,12 @@ public final class VanillaOverworldSurface {
                 isBiome(biomes, Biomes.OLD_GROWTH_PINE_TAIGA, Biomes.OLD_GROWTH_SPRUCE_TAIGA),
                 MaterialRules.sequence(MaterialRules.ifTrue(surfaceNoiseAbove(1.75), coarseDirt), MaterialRules.ifTrue(surfaceNoiseAbove(-0.95), podzol))
             ),
-            MaterialRules.ifTrue(isBiome(biomes, Biomes.ICE_SPIKES), MaterialRules.ifTrue(water0, snowBlock)),
-            MaterialRules.ifTrue(isBiome(biomes, Biomes.MANGROVE_SWAMP), mud),
+            MaterialRules.ifTrue(isBiome(biomes, Biomes.ICE_SPIKES), MaterialRules.ifTrue(waterM1, snowBlock)),
             MaterialRules.ifTrue(isBiome(biomes, Biomes.MUSHROOM_FIELDS), mycelium),
+            MaterialRules.ifTrue(
+                isBiome(biomes, Biomes.DAPPLED_FOREST),
+                MaterialRules.ifTrue(MaterialRules.noiseCondition2d(Noises.SMALL_PATCH, 1.2F), coarseDirt)
+            ),
             grassSurface
         );
         MaterialCondition surfaceNoiseLow = MaterialRules.noiseCondition2d(Noises.SURFACE, -0.909, -0.5454);
@@ -334,15 +350,7 @@ public final class VanillaOverworldSurface {
                 MaterialRules.ifTrue(
                     waterM1,
                     MaterialRules.sequence(
-                        MaterialRules.ifTrue(
-                            frozenOcean,
-                            MaterialRules.ifTrue(
-                                hole,
-                                MaterialRules.sequence(
-                                    MaterialRules.ifTrue(water0, air), MaterialRules.ifTrue(MaterialRules.temperature(), ice), water
-                                )
-                            )
-                        ),
+                        MaterialRules.ifTrue(frozenOcean, MaterialRules.ifTrue(hole, air)),
                         midSurface
                     )
                 )
@@ -376,9 +384,24 @@ public final class VanillaOverworldSurface {
         if (bedrockFloor) {
             builder.add(MaterialRules.ifTrue(MaterialRules.verticalGradient("bedrock_floor", VerticalAnchor.bottom(), VerticalAnchor.aboveBottom(5)), bedrock));
         }
+        builder.addAll(oreVeins(functions));
         MaterialRule aboveSurface = MaterialRules.ifTrue(MaterialRules.abovePreliminarySurface(), body);
         builder.add(aboveGround ? aboveSurface : body);
+        builder.add(MaterialRules.ifTrue(isBiome(biomes, Biomes.SULFUR_CAVES), sulfurCaveBands));
         builder.add(MaterialRules.ifTrue(MaterialRules.verticalGradient("deepslate", VerticalAnchor.absolute(0), VerticalAnchor.absolute(8)), deepslate));
         return MaterialRules.sequence(builder.build().toArray(MaterialRule[]::new));
+    }
+
+    /** 26.3 moved ore veins from the noise router's density functions into the material rules. */
+    private static List<MaterialRule> oreVeins(HolderGetter<DensityFunction> functions) {
+        if (functions == null) {
+            return List.of();
+        }
+        DensityFunction richness = NoiseRouterData.getFunction(functions, NoiseRouterData.ORE_VEIN_RICHNESS);
+        DensityFunction gap = NoiseRouterData.getFunction(functions, NoiseRouterData.ORE_VEIN_GAP);
+        return List.of(
+            OreVeinRule.VeinType.COPPER.create(NoiseRouterData.getFunction(functions, NoiseRouterData.ORE_VEIN_COPPER_DENSITY), richness, gap),
+            OreVeinRule.VeinType.IRON.create(NoiseRouterData.getFunction(functions, NoiseRouterData.ORE_VEIN_IRON_DENSITY), richness, gap)
+        );
     }
 }

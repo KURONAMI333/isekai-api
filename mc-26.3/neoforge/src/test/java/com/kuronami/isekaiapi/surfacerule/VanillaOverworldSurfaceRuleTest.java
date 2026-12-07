@@ -30,9 +30,10 @@ class VanillaOverworldSurfaceRuleTest {
         // Reconstruction touches only net.minecraft.world.level.levelgen.* (runtime), never the
         // datagen SurfaceRuleData — building it must not throw or NoClassDefFound. 26.2 biome
         // conditions resolve holders eagerly, so build against a vanilla lookup (no server here).
-        var biomes = net.minecraft.data.registries.VanillaRegistries.createWorldLookup()
-                .lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
-        assertNotNull(VanillaOverworldSurface.buildTree(biomes));
+        var lookup = net.minecraft.data.registries.VanillaRegistries.createWorldLookup();
+        var biomes = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var functions = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.DENSITY_FUNCTION);
+        assertNotNull(VanillaOverworldSurface.buildTree(biomes, functions));
         assertNotNull(VanillaNetherSurface.buildTree(biomes));
     }
 

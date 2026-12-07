@@ -125,6 +125,8 @@ public final class VanillaOverworldSurface {
         SurfaceRules.RuleSource powderSnow = state(Blocks.POWDER_SNOW);
         SurfaceRules.RuleSource ice = state(Blocks.ICE);
         SurfaceRules.RuleSource water = state(Blocks.WATER);
+        SurfaceRules.RuleSource cinnabar = state(Blocks.CINNABAR);
+        SurfaceRules.RuleSource sulfur = state(Blocks.SULFUR);
 
         SurfaceRules.ConditionSource yBelow97 = SurfaceRules.yBlockCheck(VerticalAnchor.absolute(97), 2);
         SurfaceRules.ConditionSource yBelow256 = SurfaceRules.yBlockCheck(VerticalAnchor.absolute(256), 0);
@@ -146,6 +148,12 @@ public final class VanillaOverworldSurface {
         SurfaceRules.ConditionSource beachBiomes = isBiome(biomes, Biomes.WARM_OCEAN, Biomes.BEACH, Biomes.SNOWY_BEACH);
         SurfaceRules.ConditionSource desert = isBiome(biomes, Biomes.DESERT);
 
+        SurfaceRules.RuleSource sulfurCaveBands = SurfaceRules.sequence(
+            SurfaceRules.ifTrue(SurfaceRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, -0.4F, -0.1F), cinnabar),
+            SurfaceRules.ifTrue(SurfaceRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, 0.0, 0.4F), sulfur),
+            SurfaceRules.ifTrue(SurfaceRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, 0.4F), cinnabar)
+        );
+
         SurfaceRules.RuleSource stonyAndDesert = SurfaceRules.sequence(
             SurfaceRules.ifTrue(
                 isBiome(biomes, Biomes.STONY_PEAKS),
@@ -158,7 +166,8 @@ public final class VanillaOverworldSurface {
             SurfaceRules.ifTrue(isBiome(biomes, Biomes.WINDSWEPT_HILLS), SurfaceRules.ifTrue(surfaceNoiseAbove(1.0), stone)),
             SurfaceRules.ifTrue(beachBiomes, sandSurface),
             SurfaceRules.ifTrue(desert, sandSurface),
-            SurfaceRules.ifTrue(isBiome(biomes, Biomes.DRIPSTONE_CAVES), stone)
+            SurfaceRules.ifTrue(isBiome(biomes, Biomes.DRIPSTONE_CAVES), stone),
+            SurfaceRules.ifTrue(isBiome(biomes, Biomes.SULFUR_CAVES), SurfaceRules.sequence(sulfurCaveBands, stone))
         );
         SurfaceRules.RuleSource powderSnow45 = SurfaceRules.ifTrue(
             SurfaceRules.noiseCondition2d(Noises.POWDER_SNOW, 0.45, 0.58), SurfaceRules.ifTrue(water0, powderSnow)
@@ -375,6 +384,7 @@ public final class VanillaOverworldSurface {
         }
         SurfaceRules.RuleSource aboveSurface = SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), body);
         builder.add(aboveGround ? aboveSurface : body);
+        builder.add(SurfaceRules.ifTrue(isBiome(biomes, Biomes.SULFUR_CAVES), sulfurCaveBands));
         builder.add(SurfaceRules.ifTrue(SurfaceRules.verticalGradient("deepslate", VerticalAnchor.absolute(0), VerticalAnchor.absolute(8)), deepslate));
         return SurfaceRules.sequence(builder.build().toArray(SurfaceRules.RuleSource[]::new));
     }
