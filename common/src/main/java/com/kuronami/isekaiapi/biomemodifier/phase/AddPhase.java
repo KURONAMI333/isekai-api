@@ -77,10 +77,12 @@ public final class AddPhase {
      * Record what this ADD pass takes over in {@code biome}, so decoration drops exactly the
      * originals whose replacement was just injected. Called first in the ADD phase.
      *
-     * <p>This is the only place the takeover set is computed: {@code /reload} does not re-run
-     * biome modifiers, so deriving it again at decoration time would desynchronize the drop from
-     * the injection (a feature added to {@code feature_predicates} by a reload would vanish, a
-     * removed one would generate twice). See {@link DimensionFeatureScope}.
+     * <p>This is the only place the takeover set is computed within a pass. On NeoForge
+     * {@code /reload} does not re-run biome modifiers, so deriving it again at decoration time
+     * would desynchronize the drop from the injection (a feature added to
+     * {@code feature_predicates} by a reload would vanish, a removed one would generate twice);
+     * the Fabric runner instead clears the scopes and re-runs the whole pass on reload, which
+     * re-records them from the same pass that re-injects. See {@link DimensionFeatureScope}.
      */
     public static void registerFeatureScope(WorldshapeDescriptor descriptor,
                                              ResourceKey<Biome> biomeKey) {

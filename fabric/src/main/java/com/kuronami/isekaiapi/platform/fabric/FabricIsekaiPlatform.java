@@ -1,5 +1,6 @@
 package com.kuronami.isekaiapi.platform.fabric;
 
+import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.network.AtmosphereSyncPayload;
 import com.kuronami.isekaiapi.platform.IsekaiPlatform;
 import net.fabricmc.api.EnvType;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -32,7 +34,10 @@ public final class FabricIsekaiPlatform implements IsekaiPlatform {
 
     private volatile MinecraftServer currentServer;
 
-    private final Map<Biome, BiomeGenerationSettings> originals = new IdentityHashMap<>();
+    // Synchronized: the snapshot pass writes on the server thread while a lazy scan on a
+    // chunk-generation thread can read the same map through originalGenerationSettings.
+    private final Map<Biome, BiomeGenerationSettings> originals =
+            Collections.synchronizedMap(new IdentityHashMap<>());
 
     /** Set/clear the current server from the lifecycle events. */
     public void setCurrentServer(@Nullable MinecraftServer server) {
@@ -68,9 +73,16 @@ public final class FabricIsekaiPlatform implements IsekaiPlatform {
         // The runner snapshots every biome before scanning, so reaching here means
         // a scan on a biome instance the snapshot has not seen (fresh datapack
         // reload). Its current settings still are the pre-edit ones at that point,
-        // so registering them keeps the scanner honest instead of throwing.
+        // so registering them keeps the scanner honest instead of throwing. If the
+        // settings were already edited, registering them would publish the edited
+        // ranges as the vanilla originals, which is wrong but recoverable — log it
+        // so the sequence is diagnosable instead of silent.
         BiomeGenerationSettings current = biome.getGenerationSettings();
         originals.put(biome, current);
+        IsekaiApi.LOGGER.warn(
+                "[Isekai] registering un-snapshotted biome generation settings as the "
+                        + "pre-edit originals (the startup snapshot pass missed this instance); "
+                        + "its current settings are taken as the vanilla base");
         return current;
     }
 

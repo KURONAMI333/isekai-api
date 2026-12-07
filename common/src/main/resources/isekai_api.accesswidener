@@ -31,7 +31,9 @@ accessible	method	net/minecraft/world/level/levelgen/feature/foliageplacers/Foli
 accessible	method	net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	<init>	(Lcom/mojang/serialization/MapCodec;)V
 
 # Fabric-only widenings: the biome edit sink rebuilds climate/mob settings through
-# these constructors; the record class itself is package-private in vanilla.
+# these constructors. In vanilla 1.21.1 Biome$ClimateSettings and its constructor are
+# already public (its fields are not), and MobSpawnSettings' constructor is public too;
+# these entries are redundant but harmless, and Fabric accepts them.
 accessible	class	net/minecraft/world/level/biome/Biome$ClimateSettings
 accessible	method	net/minecraft/world/level/biome/Biome$ClimateSettings	<init>	(ZFLnet/minecraft/world/level/biome/Biome$TemperatureModifier;F)V
 accessible	method	net/minecraft/world/level/biome/MobSpawnSettings	<init>	(FLjava/util/Map;Ljava/util/Map;)V

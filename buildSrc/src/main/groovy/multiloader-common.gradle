@@ -44,18 +44,16 @@ repositories {
     }
 }
 
-// Declare capabilities on the outgoing configurations.
-// Read more about capabilities here: https://docs.gradle.org/current/userguide/component_capabilities.html#sec:declaring-additional-capabilities-for-a-local-component
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
-    configurations."$variant".outgoing {
-        capability("$group:${base.archivesName.get()}:$version")
-        capability("$group:$mod_id-${project.name}-${minecraft_version}:$version")
-        capability("$group:$mod_id:$version")
-    }
-    publishing.publications.configureEach {
-        suppressPomMetadataWarningsFor(variant)
-    }
-}
+// No shared `publishing` block and no shared outgoing capabilities live here:
+// every cell that publishes declares its own publication and capabilities, so a
+// stray root `publish` can never push the wrong cell's artifact. Today only
+// :neoforge publishes (see neoforge/build.gradle, the `localRaw` repository with
+// the historical `isekai_api` coordinate). When :fabric publishes, give it its
+// own publication there — artifactId `isekai_api-fabric-${minecraft_version}`
+// from the `remapJar` output (never the plain `jar`, which is unremapped) — and
+// declare the `$group:$mod_id` capability in that cell only. :common declares
+// that capability for itself (common/build.gradle) purely so the loader cells'
+// `requireCapability` compileOnly wiring resolves.
 
 sourcesJar {
     from(rootProject.file('LICENSE')) {
@@ -112,21 +110,5 @@ processResources {
     inputs.properties(expandProps)
 }
 
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            artifactId base.archivesName.get()
-            from components.java
-        }
-    }
-    repositories {
-        // The neoforge subproject adds its own `localRaw` repository (root maven/).
-        // This env-gated repository matches the template default for other consumers.
-        def localMavenUrl = System.getenv('local_maven_url')
-        if (localMavenUrl) {
-            maven {
-                url localMavenUrl
-            }
-        }
-    }
-}
+// Publishing is declared per publishing cell (neoforge only, today); see the
+// note above the sourcesJar block. There is deliberately no publication here.

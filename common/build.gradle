@@ -38,3 +38,14 @@ artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
     commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
+
+// The loader cells depend on this project with
+// `capabilities { requireCapability "$group:$mod_id" }` (multiloader-loader.gradle),
+// so :common itself provides that capability. It is declared here and nowhere
+// shared: :neoforge re-declares it for its own publication, :fabric declares
+// none, and :common is never published.
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+    configurations."$variant".outgoing {
+        capability("$group:$mod_id:$version")
+    }
+}

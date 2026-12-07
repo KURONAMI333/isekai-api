@@ -239,12 +239,26 @@ tasks.withType(GenerateModuleMetadata).configureEach {
     enabled = false
 }
 
+// This cell is the only publisher (see multiloader-common.gradle): the shared
+// script no longer defines a publication for every subproject, which let a
+// stray root `publish` push the Fabric cell's unremapped jar or the common jar
+// under a colliding coordinate. The `$group:$mod_id` capability lives here.
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+    configurations."$variant".outgoing {
+        capability("$group:$mod_id:$version")
+    }
+}
+
 publishing {
     publications {
-        named('mavenJava', MavenPublication) {
+        register('mavenJava', MavenPublication) {
+            from components.java
             // Historical Maven coordinate: existing consumers resolve
             // com.kuronami.isekaiapi:isekai_api, regardless of subproject layout.
             artifactId = 'isekai_api'
+            ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+                suppressPomMetadataWarningsFor(variant)
+            }
             pom.withXml {
                 def deps = asNode().dependencies
                 if (deps) { deps.replaceNode {} }

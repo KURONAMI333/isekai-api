@@ -25,6 +25,8 @@ import com.kuronami.isekaiapi.platform.fabric.FabricBiomeEditSink;
 import com.kuronami.isekaiapi.platform.fabric.FabricIsekaiPlatform;
 import com.kuronami.isekaiapi.registry.IsekaiDispatch;
 import com.kuronami.isekaiapi.structure.IsekaiStructures;
+import com.kuronami.isekaiapi.survey.BiomeSurveyRun;
+import com.kuronami.isekaiapi.survey.BlockSurveyRun;
 import com.kuronami.isekaiapi.surfacerule.WorldshapeDefaultBlockRule;
 import com.kuronami.isekaiapi.surfacerule.WorldshapeSurfaceTopRule;
 import com.kuronami.isekaiapi.validation.IsekaiValidator;
@@ -84,8 +86,18 @@ import java.util.Set;
  * a safety repeat; the identity guard ({@link #APPLIED}) makes it a no-op for
  * pairs already applied, which matters because the scope recorders are not
  * idempotent (mob factors multiply, carver additions concatenate). A datapack
- * reload only refreshes the snapshot and re-syncs atmospheres — the same
- * contract as NeoForge, where a reload does not re-run biome modifiers.
+ * {@code /reload} recreates the biome instances pristine, so the reload handler
+ * clears the applied marks and the recorded scopes, drops the snapshotted
+ * originals, and re-runs the whole pass (NeoForge gets the same result because
+ * its modifiers rebuild with the registries; see {@link #onDatapackReload}).
+ *
+ * <p><b>One biome, several dimensions.</b> A biome instance is shared by every
+ * dimension that uses it, so when two dimensions' worldshapes both match the
+ * same biome, their scoped effects (features, carvers, mob spawns) still apply
+ * per dimension through the scope recorders, but the unscoped edits (climate,
+ * special effects) land on the one shared instance and the <em>last</em>
+ * dimension processed wins for those fields. {@code applies_to} is the tool for
+ * keeping such dimensions apart.
  * @since 3.1.0
  */
 @ApiStatus.Internal
@@ -93,21 +105,27 @@ public final class FabricWorldshapeRunner {
 
     private FabricWorldshapeRunner() {}
 
-    /** Biome instance -> descriptors already applied to it (the double-run guard). */
-    private static final Map<Biome, Set<WorldshapeDescriptor>> APPLIED = new IdentityHashMap<>();
+    /**
+     * Biome instance -> descriptors already applied to it (the double-run guard).
+     * Synchronized: passes run on the server thread while generation threads may
+     * read scope state recorded against these marks.
+     */
+    private static final Map<Biome, Set<WorldshapeDescriptor>> APPLIED =
+            Collections.synchronizedMap(new IdentityHashMap<>());
 
     /** Structures whose spawn overrides have been merged this run. */
     private static final Set<Structure> STRUCTURES_APPLIED =
-            Collections.newSetFromMap(new IdentityHashMap<>());
+            Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
     /** Servers that already went through the startup diagnostics. */
     private static final Set<MinecraftServer> VALIDATED =
-            Collections.newSetFromMap(new IdentityHashMap<>());
+            Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
-    private static final Set<ResourceKey<Level>> WARNED = new HashSet<>();
+    private static final Set<ResourceKey<Level>> WARNED =
+            Collections.synchronizedSet(new HashSet<>());
 
     /** Whether any biome edit has been flushed; gates featuresPerStep rebuilds. */
-    private static boolean biomeEditsFlushed;
+    private static volatile boolean biomeEditsFlushed;
 
     private static FabricIsekaiPlatform platform() {
         return (FabricIsekaiPlatform) IsekaiPlatforms.get();
@@ -137,21 +155,31 @@ public final class FabricWorldshapeRunner {
     }
 
     /**
-     * Datapack reload: refresh originals + snapshot and re-sync every player's
-     * atmosphere (the Fabric twins of SnapshotRefreshListener and
-     * OnDatapackSyncEvent). Biome edits are not re-applied.
+     * Datapack reload: the reload recreated the biome and structure instances
+     * pristine, so everything recorded against the old instances must go and the
+     * whole pass must run again against the new ones — refresh originals +
+     * snapshot, re-apply the worldshapes and structure spawn overrides, rebuild
+     * {@code featuresPerStep}, and re-sync every player's atmosphere (the Fabric
+     * twins of SnapshotRefreshListener and OnDatapackSyncEvent). Without the
+     * re-apply, chunks generated after a {@code /reload} would decorate with
+     * unedited settings and the structure overrides would silently revert.
      */
     public static void onDatapackReload(MinecraftServer server, ResourceManager resourceManager, boolean success) {
         if (!success) return;
+        // Drop every mark and scope recorded against the pre-reload instances, and
+        // release the snapshotted originals so the pass re-snapshots the pristine
+        // settings instead of trusting the previous world's instances.
+        APPLIED.clear();
+        STRUCTURES_APPLIED.clear();
+        WARNED.clear();
+        DimensionFeatureScope.clearAll();
+        MobSpawnScope.clear();
+        CarverScope.clearAll();
         var platform = platform();
         platform.setCurrentServer(server);
-        platform.snapshotOriginals(server);
-        // The reload recreated the biome instances pristine, so the next pass must
-        // rescan and re-apply against them instead of trusting the flushed snapshot.
+        platform.clearOriginals();
         biomeEditsFlushed = false;
-        var snapshot = VanillaRuleSnapshot.scan(server);
-        IsekaiInternal.publishSnapshot(snapshot);
-        IsekaiApi.LOGGER.info("[Isekai] Fabric datapack reload: snapshot rebuilt (empty={})", snapshot.isEmpty());
+        runPass(server);
         server.getPlayerList().getPlayers().forEach(AtmosphereSyncServer::sync);
     }
 
@@ -165,8 +193,31 @@ public final class FabricWorldshapeRunner {
         }
     }
 
+    /**
+     * Report any {@code isekai_api:rule} / {@code isekai_api:override} biome source that
+     * reached a running server without a world seed (mirror of
+     * {@code IsekaiLifecycle.onServerStarted}). Such a source falls back to the pattern it
+     * would draw in a world seeded 0 — the same layout for every player — which is
+     * invisible until two people compare screenshots, so one pass over the level list at
+     * {@code SERVER_STARTED} is worth the warning.
+     */
+    public static void warnUnboundBiomeSources(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            BiomeSource biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
+            if (!needsSeed(biomeSource)) continue;
+            String kind = biomeSource instanceof OverrideBiomeSource ? "override" : "rule";
+            IsekaiApi.LOGGER.warn("[Isekai] {}: {} biome source never received the world seed — "
+                    + "its seed-dependent zones will draw the same pattern in every world. This "
+                    + "dimension was created outside the normal level-load path.",
+                    level.dimension().location(), kind);
+        }
+    }
+
     /** Mirror of the NeoForge ServerStopping cleanup, wired to the Fabric stop events. */
-    public static void cleanup() {
+    public static void cleanup(MinecraftServer server) {
+        // Drop any in-flight surveys parked on this server (mirrors NeoForgeSurveyEvents).
+        BlockSurveyRun.onServerStopped(server);
+        BiomeSurveyRun.onServerStopped(server);
         var platform = platform();
         platform.clearOriginals();
         platform.setCurrentServer(null);
@@ -210,17 +261,34 @@ public final class FabricWorldshapeRunner {
     private static boolean applyWorldshapes(MinecraftServer server) {
         boolean changed = false;
         var biomes = server.registryAccess().lookupOrThrow(Registries.BIOME).listElements().toList();
+        var levelStems = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM);
         var levelKeys = server.levelKeys();
+        var declared = Isekai.remap().getDeclaredDimensions();
         for (ResourceKey<Level> dimension : dimensionsToApply(server)) {
+            // A declared dimension with neither a level stem nor a running level
+            // (a typo, or a dimension a datapack names but never defines) has no
+            // generator to edit against: warn once and skip its biome edits.
+            if (!levelKeys.contains(dimension)
+                    && levelStems.get(ResourceKey.create(Registries.LEVEL_STEM,
+                            dimension.location())).isEmpty()) {
+                warnUnknownDimensionOnce(dimension);
+                continue;
+            }
             var layers = Isekai.remap().getActiveLayers(dimension);
             var single = layers.isEmpty()
                     ? Isekai.remap().getActiveDescriptor(dimension).orElse(null)
                     : null;
             if (layers.isEmpty() && single == null) {
-                // Only warn for dimensions the server actually runs; declared
-                // dimensions always carry a descriptor by construction.
+                // Only running dimensions are worth mentioning, and only when
+                // some worldshape was declared at all: a library-only install
+                // (no datapack worldshapes) must boot silently instead of
+                // warning once per vanilla dimension on every start.
                 if (levelKeys.contains(dimension)) {
-                    warnMissingOnce(dimension);
+                    if (declared.isEmpty()) {
+                        debugMissingOnce(dimension);
+                    } else {
+                        warnMissingOnce(dimension);
+                    }
                 }
                 continue;
             }
@@ -228,14 +296,25 @@ public final class FabricWorldshapeRunner {
                 WorldshapeDescriptor descriptor = pickDescriptor(biome, layers, single);
                 if (descriptor == null) continue;
                 if (!BiomeMatcher.matches(descriptor, biome)) continue;
-                if (!markApplied(biome.value(), descriptor)) continue;
+                if (hasApplied(biome.value(), descriptor)) continue;
                 var sink = new FabricBiomeEditSink(biome.value());
                 try {
                     WorldshapeApplier.applyAdd(descriptor, biome.key(), sink);
                     WorldshapeApplier.applyRemove(descriptor, biome.key(), sink);
                     WorldshapeApplier.applyModify(descriptor, biome, sink);
-                    if (sink.flush()) changed = true;
+                    // Mark only after the phases and the flush succeeded: a
+                    // failure must stay retryable on the next pass instead of
+                    // being remembered as applied.
+                    boolean flushed = sink.flush();
+                    markApplied(biome.value(), descriptor);
+                    if (flushed) changed = true;
                 } catch (RuntimeException e) {
+                    // The phases record scope state before the throw; drop this
+                    // pair's partial records so neither later biomes nor a retry
+                    // on the next pass inherit half-applied rules.
+                    DimensionFeatureScope.forget(dimension, biome.key());
+                    MobSpawnScope.forget(dimension, biome.key());
+                    CarverScope.forget(dimension, biome.key());
                     IsekaiApi.LOGGER.error("[Isekai] Fabric worldshape pass failed for biome {} (dim {}): {}",
                             biome.key().location(), dimension.location(), e.toString(), e);
                 }
@@ -272,9 +351,17 @@ public final class FabricWorldshapeRunner {
         return dimensions;
     }
 
-    private static boolean markApplied(Biome biome, WorldshapeDescriptor descriptor) {
-        var set = APPLIED.computeIfAbsent(biome, ignored -> Collections.newSetFromMap(new IdentityHashMap<>()));
-        return set.add(descriptor);
+    /** Whether {@code descriptor} already landed on {@code biome} in this run. */
+    private static boolean hasApplied(Biome biome, WorldshapeDescriptor descriptor) {
+        var set = APPLIED.get(biome);
+        return set != null && set.contains(descriptor);
+    }
+
+    /** Record {@code descriptor} as applied to {@code biome}; called only after a successful flush. */
+    private static void markApplied(Biome biome, WorldshapeDescriptor descriptor) {
+        var set = APPLIED.computeIfAbsent(biome, ignored ->
+                Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>())));
+        set.add(descriptor);
     }
 
     private static void warnMissingOnce(ResourceKey<Level> dimension) {
@@ -282,6 +369,26 @@ public final class FabricWorldshapeRunner {
             IsekaiApi.LOGGER.warn(
                     "[Isekai] Fabric worldshape runner: no worldshape registered for {} at pass time. "
                             + "Check data/<ns>/isekai/worldshape/*.json declares this dimension.",
+                    dimension.location());
+        }
+    }
+
+    /** Debug-level twin of {@link #warnMissingOnce} for the no-worldshape-at-all install. */
+    private static void debugMissingOnce(ResourceKey<Level> dimension) {
+        if (WARNED.add(dimension)) {
+            IsekaiApi.LOGGER.debug(
+                    "[Isekai] Fabric worldshape runner: no worldshape registered for {}; "
+                            + "no worldshapes are declared, so this dimension is left untouched.",
+                    dimension.location());
+        }
+    }
+
+    private static void warnUnknownDimensionOnce(ResourceKey<Level> dimension) {
+        if (WARNED.add(dimension)) {
+            IsekaiApi.LOGGER.warn(
+                    "[Isekai] Fabric worldshape runner: dimension {} has no level stem and no "
+                            + "running level, so its worldshape edits are skipped. "
+                            + "Check the dimension id in data/<ns>/isekai/worldshape/*.json for a typo.",
                     dimension.location());
         }
     }
@@ -336,26 +443,34 @@ public final class FabricWorldshapeRunner {
             var configs = configsByStructure.get(ref.key());
             if (configs == null) return;
             Structure structure = ref.value();
-            if (!STRUCTURES_APPLIED.add(structure)) return;
-            var access = (StructureAccessor) structure;
-            var settings = access.isekai$settings();
-            Map<MobCategory, StructureSpawnOverride> merged = new LinkedHashMap<>(settings.spawnOverrides());
-            for (var config : configs) {
-                if (config.replace()) merged.remove(config.category());
-                var spawns = new ArrayList<MobSpawnSettings.SpawnerData>();
-                var existing = merged.get(config.category());
-                if (existing != null) spawns.addAll(existing.spawns().unwrap());
-                for (var spawn : config.spawns()) {
-                    spawns.add(new MobSpawnSettings.SpawnerData(
-                            spawn.type(), spawn.weight(), spawn.minCount(), spawn.maxCount()));
+            if (STRUCTURES_APPLIED.contains(structure)) return;
+            try {
+                var access = (StructureAccessor) structure;
+                var settings = access.isekai$settings();
+                Map<MobCategory, StructureSpawnOverride> merged = new LinkedHashMap<>(settings.spawnOverrides());
+                for (var config : configs) {
+                    if (config.replace()) merged.remove(config.category());
+                    var spawns = new ArrayList<MobSpawnSettings.SpawnerData>();
+                    var existing = merged.get(config.category());
+                    if (existing != null) spawns.addAll(existing.spawns().unwrap());
+                    for (var spawn : config.spawns()) {
+                        spawns.add(new MobSpawnSettings.SpawnerData(
+                                spawn.type(), spawn.weight(), spawn.minCount(), spawn.maxCount()));
+                    }
+                    merged.put(config.category(), new StructureSpawnOverride(
+                            config.boundingBox(), WeightedRandomList.create(spawns)));
                 }
-                merged.put(config.category(), new StructureSpawnOverride(
-                        config.boundingBox(), WeightedRandomList.create(spawns)));
+                access.isekai$setSettings(new Structure.StructureSettings(
+                        settings.biomes(), merged, settings.step(), settings.terrainAdaptation()));
+                // Mark only after the merged settings landed: a failed structure
+                // stays retryable on the next pass and must not abort the others.
+                STRUCTURES_APPLIED.add(structure);
+                IsekaiApi.LOGGER.debug("[Isekai] applied {} spawn override config(s) to {}",
+                        configs.size(), ref.key().location());
+            } catch (RuntimeException e) {
+                IsekaiApi.LOGGER.error("[Isekai] Fabric structure spawn override failed for {}: {}",
+                        ref.key().location(), e.toString(), e);
             }
-            access.isekai$setSettings(new Structure.StructureSettings(
-                    settings.biomes(), merged, settings.step(), settings.terrainAdaptation()));
-            IsekaiApi.LOGGER.debug("[Isekai] applied {} spawn override config(s) to {}",
-                    configs.size(), ref.key().location());
         });
     }
 

@@ -43,6 +43,10 @@ public abstract class FogRendererMixin {
             fogRed = ((rgb >> 16) & 0xFF) / 255.0F;
             fogGreen = ((rgb >> 8) & 0xFF) / 255.0F;
             fogBlue = (rgb & 0xFF) / 255.0F;
+            // Vanilla already issued its clearColor from the old field values before
+            // this TAIL handler ran, so rewriting the fields alone would leave the
+            // horizon clear colour at the vanilla fog colour. Re-issue it.
+            RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0.0F);
         });
     }
 

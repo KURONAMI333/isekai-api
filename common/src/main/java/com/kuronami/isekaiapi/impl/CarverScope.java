@@ -188,6 +188,20 @@ public final class CarverScope {
     }
 
     /**
+     * Drop one pair's rule and cached settings. Used by the Fabric runner to roll back a
+     * partially recorded scope when applying a descriptor to a biome fails midway, so a
+     * retry re-records from a clean pair instead of merging onto the residue.
+     */
+    public static void forget(ResourceKey<Level> dimension, ResourceKey<Biome> biome) {
+        if (dimension == null || biome == null) return;
+        RULES.remove(new ScopeKey(dimension, biome));
+        synchronized (CACHE) {
+            CACHE.keySet().removeIf(cached -> cached.dimension().equals(dimension)
+                    && cached.biome().equals(biome));
+        }
+    }
+
+    /**
      * Whether the carve-pass hook can reach {@code dimension}, i.e. whether its {@code LevelStem}
      * generator is a {@link NoiseBasedChunkGenerator}. A dimension that resolves to anything else
      * (or is not in the registry yet) must keep the old biome-wide edit: the phase records

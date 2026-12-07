@@ -16,12 +16,14 @@ import com.kuronami.isekaiapi.network.AtmosphereSyncServer;
 import com.kuronami.isekaiapi.platform.IsekaiPlatforms;
 import com.kuronami.isekaiapi.platform.fabric.FabricIsekaiPlatform;
 import com.kuronami.isekaiapi.platform.fabric.FabricRegistrations;
+import com.kuronami.isekaiapi.survey.BlockSurveyRun;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -76,9 +78,14 @@ public final class FabricIsekaiApi implements ModInitializer {
             platform.setCurrentServer(server);
             FabricWorldshapeRunner.runPass(server);
         });
-        ServerLifecycleEvents.SERVER_STARTED.register(FabricWorldshapeRunner::runPass);
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            FabricWorldshapeRunner.runPass(server);
+            FabricWorldshapeRunner.warnUnboundBiomeSources(server);
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> platform.setCurrentServer(null));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> FabricWorldshapeRunner.cleanup());
+        ServerLifecycleEvents.SERVER_STOPPED.register(FabricWorldshapeRunner::cleanup);
+        // Drive queued blocks surveys one slice per tick (mirrors NeoForgeSurveyEvents).
+        ServerTickEvents.END_SERVER_TICK.register(BlockSurveyRun::tick);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(FabricWorldshapeRunner::onDatapackReload);
         ServerWorldEvents.LOAD.register((server, level) -> FabricWorldshapeRunner.bindSeed(level));
 

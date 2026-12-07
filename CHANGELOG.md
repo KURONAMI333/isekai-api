@@ -22,6 +22,14 @@ and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMP
 
 ### Changed
 
+- **MultiLoader split (internal API migration).** The build is now split into
+  `common` / `neoforge` / `fabric` cells and the Fabric 1.21.1 cell is published alongside
+  NeoForge. Internal (`@ApiStatus.Internal`) surface changed accordingly:
+  `IsekaiSpiTypes` no longer exposes its `DeferredRegister` fields (`*_TYPES`) — register
+  through the `IsekaiRegistries` keys with your own `DeferredRegister` instead — and the
+  registry holders (`IsekaiFeatures`, `IsekaiDensityFunctions`, and peers) now expose
+  `Supplier` fields instead of NeoForge `RegistryObject`s (`.get()` call sites are
+  unaffected; field-type and binary references must be recompiled).
 - `/isekai validate dimension` now warns when the world's `LevelStem` registry does not hold
   vanilla's three dimensions (vanilla then asks to confirm experimental settings on first open),
   and when more than one worldshape or layered stack applies to the same dimension type.

@@ -79,6 +79,9 @@ tasks.named('javadoc', Javadoc) {
 
 // The published artifact name distinguishes the loader cell:
 // isekai_api-<version>+fabric-<minecraft>.jar
+// This cell declares no Maven publication today (see multiloader-common.gradle);
+// if it ever publishes, do it from this remapJar output under the coordinate
+// isekai_api-fabric-${minecraft_version}, never from the plain jar task.
 tasks.named('remapJar') {
     archiveFileName.set("${mod_id}-${mod_version}+fabric-${minecraft_version}.jar")
 }
