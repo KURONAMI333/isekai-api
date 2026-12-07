@@ -1,0 +1,27 @@
+{
+  "feature": "isekai_verify:ore_redstone",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 11
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:trapezoid",
+        "min_inclusive": {
+          "absolute": -62
+        },
+        "max_inclusive": {
+          "absolute": -38
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+accessWidener	v2	official
+
+# Mirror of META-INF/accesstransformer.cfg for the Fabric cell, plus the widenings
+# the Fabric biome edit sink and platform originals cache need. Fabric validates
+# every entry strictly, so each line names a member that exists in 26.2.
+
+accessible	field	net/minecraft/world/level/levelgen/placement/HeightRangePlacement	height	Lnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/UniformHeight	minInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/UniformHeight	maxInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight	minInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight	maxInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight	plateau	I
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/ConstantHeight	value	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	minInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	maxInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	inner	I
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight	minInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight	maxInclusive	Lnet/minecraft/world/level/levelgen/VerticalAnchor;
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight	inner	I
+accessible	field	net/minecraft/world/level/levelgen/heightproviders/WeightedListHeight	distribution	Lnet/minecraft/util/random/WeightedList;
+accessible	class	net/minecraft/world/level/levelgen/SurfaceRules$Context
+accessible	field	net/minecraft/world/level/levelgen/SurfaceRules$Context	biome	Ljava/util/function/Supplier;
+accessible	field	net/minecraft/world/level/levelgen/SurfaceRules$Context	biomeGetter	Ljava/util/function/Function;
+accessible	field	net/minecraft/world/level/levelgen/SurfaceRules$Context	blockX	I
+accessible	field	net/minecraft/world/level/levelgen/SurfaceRules$Context	blockZ	I
+accessible	field	net/minecraft/world/level/levelgen/SurfaceRules$Context	chunk	Lnet/minecraft/world/level/chunk/ChunkAccess;
+accessible	class	net/minecraft/world/level/levelgen/SurfaceRules$SurfaceRule
+accessible	method	net/minecraft/world/level/biome/BiomeGenerationSettings	<init>	(Lnet/minecraft/core/HolderSet;Ljava/util/List;)V
+accessible	method	net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	<init>	(Lcom/mojang/serialization/MapCodec;)V
+accessible	method	net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType	<init>	(Lcom/mojang/serialization/MapCodec;)V
+accessible	method	net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	<init>	(Lcom/mojang/serialization/MapCodec;)V
+
+# Fabric-only widenings: the biome edit sink rebuilds climate/mob settings through
+# these constructors. In vanilla 1.21.1 Biome$ClimateSettings and its constructor are
+# already public (its fields are not), and MobSpawnSettings' constructor is public too;
+# these entries are redundant but harmless, and Fabric accepts them.
+accessible	class	net/minecraft/world/level/biome/Biome$ClimateSettings
+accessible	method	net/minecraft/world/level/biome/Biome$ClimateSettings	<init>	(ZFLnet/minecraft/world/level/biome/Biome$TemperatureModifier;F)V
+accessible	method	net/minecraft/world/level/biome/MobSpawnSettings	<init>	(FLjava/util/Map;Ljava/util/Map;)V
+accessible	method	net/minecraft/world/level/biome/Biome	<init>	(Lnet/minecraft/world/level/biome/Biome$ClimateSettings;Lnet/minecraft/world/attribute/EnvironmentAttributeMap;Lnet/minecraft/world/level/biome/BiomeSpecialEffects;Lnet/minecraft/world/level/biome/BiomeGenerationSettings;Lnet/minecraft/world/level/biome/MobSpawnSettings;)V
+
+# Climate.RTree — see accesstransformer.cfg (Fabric mirror).
+accessible	class	net/minecraft/world/level/biome/Climate$RTree
