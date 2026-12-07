@@ -1,32 +1,61 @@
 {
   "//": "Path: data/<ns>/dimension_type/<name>.json — a new overworld-style dimension type.",
-  "//1": "Every field listed is REQUIRED. Floor values are the vanilla overworld; edit only what you want to change.",
+  "//1": "This is vanilla 26.2 overworld's dimension_type verbatim — copy it whole and edit values. 26.2's codec requires has_ender_dragon_fight (among others); fields deleted from the old format (ultrawarm, natural, piglin_safe, bed_works, has_raids, effects, fixed_time as a top-level key) no longer exist and are silently ignored if left in.",
   "//2": "For a sky-world, set has_ceiling:false, ambient_light:0.0, min_y:0, height:256, logical_height:256.",
-  "//3": "For a nether-style: ultrawarm:true, natural:false, has_skylight:false, has_ceiling:true, ambient_light:0.1, fixed_time:18000.",
+  "//3": "For a nether-style: has_skylight:false, has_ceiling:true, ambient_light:0.1, and move the old bed/respawn flags into attributes (minecraft:gameplay/bed_rule, minecraft:gameplay/respawn_anchor_works). Sky/fog colours, ambient sounds and background music also live in attributes on 26.2.",
   "//4": "monster_spawn_light_level is a vanilla IntProvider — the form below is the overworld default (uniform 0..7).",
 
-  "ultrawarm": false,
-  "natural": true,
-  "piglin_safe": false,
-  "respawn_anchor_works": false,
-  "bed_works": true,
-  "has_raids": true,
-  "has_skylight": true,
-  "has_ceiling": false,
-  "coordinate_scale": 1.0,
   "ambient_light": 0.0,
-  "logical_height": 384,
-
-  "effects": "minecraft:overworld",
-  "infiniburn": "#minecraft:infiniburn_overworld",
-
-  "min_y": -64,
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:audio/background_music": {
+      "creative": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.creative"
+      },
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.game"
+      }
+    },
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "always",
+      "can_sleep": "when_dark",
+      "error_message": {
+        "translate": "block.minecraft.bed.no_sleep"
+      }
+    },
+    "minecraft:gameplay/nether_portal_spawns_piglin": true,
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:visual/ambient_light_color": "#0a0a0a",
+    "minecraft:visual/cloud_color": "#ccffffff",
+    "minecraft:visual/cloud_height": 192.33,
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/sky_color": "#78a7ff"
+  },
+  "coordinate_scale": 1.0,
+  "default_clock": "minecraft:overworld",
+  "has_ceiling": false,
+  "has_ender_dragon_fight": false,
+  "has_skylight": true,
   "height": 384,
-
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "logical_height": 384,
+  "min_y": -64,
   "monster_spawn_block_light_limit": 0,
   "monster_spawn_light_level": {
     "type": "minecraft:uniform",
-    "min_inclusive": 0,
-    "max_inclusive": 7
-  }
+    "max_inclusive": 7,
+    "min_inclusive": 0
+  },
+  "timelines": "#minecraft:in_overworld"
 }

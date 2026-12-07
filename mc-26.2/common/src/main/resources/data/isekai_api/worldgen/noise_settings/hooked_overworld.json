@@ -34,7 +34,6 @@
     "erosion": "minecraft:overworld/erosion",
     "depth": "minecraft:overworld/depth",
     "ridges": "minecraft:overworld/ridges",
-    "initial_density_without_jaggedness": "isekai_api:hook/final_density",
     "final_density": "isekai_api:hook/final_density",
     "vein_toggle": "minecraft:zero",
     "vein_ridged": "minecraft:zero",

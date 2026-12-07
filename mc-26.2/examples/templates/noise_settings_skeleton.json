@@ -3,6 +3,7 @@
   "//1": "Every top-level field is REQUIRED. The noise_router defines terrain shape and biome-sampling axes; the values here are the standard overworld pattern with the FINAL_DENSITY slot left as a placeholder (replace with your own terrain expression — typically wrapped in isekai_api:sloped_density).",
   "//2": "For an ocean / island world set aquifers_enabled:false to avoid perched-water waterfalls on coasts.",
   "//3": "Surface rule below is a minimal sand-over-sandstone — swap in isekai_api:strata for a multi-band stack.",
+  "//4": "preliminary_surface_level is required on 26.2 (0.0 mirrors vanilla nether); for overworld-like shapes copy vanilla overworld's find_top_surface density instead.",
 
   "sea_level": 63,
   "disable_mob_generation": false,
@@ -28,7 +29,7 @@
     "depth":            "minecraft:overworld/depth",
     "ridges":           "minecraft:overworld/ridges",
 
-    "initial_density_without_jaggedness": "minecraft:overworld/sloped_cheese",
+    "preliminary_surface_level": 0.0,
 
     "final_density": {
       "//": "REPLACE THIS — wrap your terrain in minecraft:interpolated + minecraft:blend_density, the inner argument is the terrain shape. The recommended neutral wrapper is isekai_api:sloped_density.",

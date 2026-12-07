@@ -50,8 +50,8 @@ import org.jetbrains.annotations.ApiStatus;
  * reload pipeline ({@link com.kuronami.isekaiapi.lifecycle.IsekaiReloadListener}).
  *
  * <p>Actual chunk-gen effect of declared descriptors flows through NeoForge biome /
- * structure modifiers ({@link com.kuronami.isekaiapi.biomemodifier.ApplyWorldshapeBiomeModifier}
- * and {@link com.kuronami.isekaiapi.structuremodifier.ApplyWorldshapeStructureModifier}) — this
+ * structure modifiers ({@code com.kuronami.isekaiapi.biomemodifier.ApplyWorldshapeBiomeModifier}
+ * and {@code com.kuronami.isekaiapi.structuremodifier.ApplyWorldshapeStructureModifier}) — this
  * class only owns the registry, not the application.
  */
 @ApiStatus.Internal

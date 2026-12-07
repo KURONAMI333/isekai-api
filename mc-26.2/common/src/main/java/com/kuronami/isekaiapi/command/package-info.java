@@ -1,6 +1,6 @@
 /**
  * {@code /isekai} operator command. The root literal is built by
- * {@link com.kuronami.isekaiapi.command.IsekaiCommand}; each subcommand
+ * {@code com.kuronami.isekaiapi.command.IsekaiCommand}; each subcommand
  * ({@code version}, {@code stats}, {@code reload}, {@code query}, {@code validate},
  * {@code preview}, {@code dump}) lives in its own class under {@code command.sub}.
  *

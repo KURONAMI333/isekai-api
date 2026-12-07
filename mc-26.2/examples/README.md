@@ -11,7 +11,9 @@ Every Isekai world is three steps. The examples are organised by which step they
 Reusable copy-paste starting points (not runnable packs) live in [`templates/`](templates/).
 
 [`4_wood/`](4_wood/) is a different kind of example: a complete one-species mod in one Java class
-plus one data pack, compiled with the library and exercised by the GameTest server.
+plus one data pack, compiled with the library and exercised by the GameTest server. **Not on
+26.2:** WoodSet and GameTest are unsupported in this cell, so `4_wood/` does not compile here —
+it remains as the 1.21.1 cell's example.
 
 ---
 
@@ -38,7 +40,8 @@ Worldshape descriptors that re-place existing content so a reshaped world still 
 ## 4. Wood species — `4_wood/`
 
 **`4_wood/`** — a complete species (log through boats) declared by one class and shipped as one
-data pack. It is not a pure datapack: the blocks come from `WoodSet` in Java, and the pack holds
+data pack. It is not a pure datapack: the blocks come from `WoodSet` in Java (unsupported on
+26.2, see above), and the pack holds
 what the generators write for them — loot tables, recipes, tags, blockstates, models, textures,
 names — plus the hand-written configured feature the sapling grows. See
 [`4_wood/README.md`](4_wood/README.md).

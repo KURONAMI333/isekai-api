@@ -16,7 +16,8 @@ import org.jetbrains.annotations.ApiStatus;
  * Client-side atmosphere bookkeeping for NeoForge.
  *
  * <p>Sky/fog application itself lives in the loader-neutral
- * {@code ClientLevelSkyColorMixin} (26.x environment-attribute layers), which resolves
+ * {@code SkyColorLayerMixin} / {@code ClientLevelSkyColorMixin} (26.x
+ * environment-attribute layers), which resolve
  * through {@link ClientAtmosphereResolver}; this class only drops the server-sent bands
  * on logout so the next world starts from its own state. Runs only on the client (the
  * {@link Dist#CLIENT}-annotated subscriber means this class is never loaded on a

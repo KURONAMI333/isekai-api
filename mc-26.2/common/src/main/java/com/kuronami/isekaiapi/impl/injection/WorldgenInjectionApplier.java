@@ -431,15 +431,18 @@ public final class WorldgenInjectionApplier {
     }
 
     /**
-     * The world seed when the loaded world data carries it openly. The level
-     * load hooks bind again with the level's own seed, so missing here only
-     * means zones start unbound until their level loads.
+     * The world seed from the server's world-gen settings, which are assigned
+     * in the {@code MinecraftServer} constructor — available while modifiers
+     * run, before any level is created. (Reading it off the overworld level
+     * here would always miss: levels do not exist yet at this point.) The
+     * level load hooks bind again with the level's own seed, so missing here
+     * only means zones start unbound until their level loads.
      */
     private static OptionalLong worldSeed(MinecraftServer server) {
         try {
-            var overworld = server.getLevel(net.minecraft.world.level.Level.OVERWORLD);
-            if (overworld != null) {
-                return OptionalLong.of(overworld.getSeed());
+            var settings = server.getWorldGenSettings();
+            if (settings != null) {
+                return OptionalLong.of(settings.options().seed());
             }
         } catch (RuntimeException ignored) {
             // fall through to the level-load binding

@@ -24,7 +24,7 @@ import org.jetbrains.annotations.ApiStatus;
  * which features get a guarded copy, which keys a takeover set holds, which atmosphere
  * fields are set. The values they produce have to land somewhere, and "somewhere" is the one
  * thing a loader owns. This interface is that seam. NeoForge backs it with its
- * {@code ModifiableBiomeInfo.BiomeInfo.Builder} ({@link
+ * {@code ModifiableBiomeInfo.BiomeInfo.Builder} ({@code
  * com.kuronami.isekaiapi.platform.neoforge.NeoForgeBiomeEditSink}); a Fabric cell backs it
  * with the vanilla biome generation / effects builders it can reach.
  *

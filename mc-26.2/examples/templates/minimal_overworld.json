@@ -5,6 +5,8 @@
 // router axis here is a one-line reference or a neutral zero, the terrain shape is the
 // isekai_api hook (override data/isekai_api/worldgen/density_function/hook/final_density.json
 // in your datapack to reshape it), and the surface is the one-line vanilla delegate.
+// preliminary_surface_level is copied verbatim from vanilla overworld: 26.2 requires the
+// field and it has no standalone density_function file to reference.
 //
 // This template is aquifer- and ore-vein-free (clean island/void coasts, no perched water).
 // It pairs with a spatial biome_source (isekai_api:rule / climate_zones) or a fixed biome:
@@ -34,7 +36,123 @@
     "erosion": "minecraft:overworld/erosion",
     "depth": "minecraft:overworld/depth",
     "ridges": "minecraft:overworld/ridges",
-    "initial_density_without_jaggedness": "isekai_api:hook/final_density",
+    "preliminary_surface_level": {
+      "type": "minecraft:find_top_surface",
+      "cell_height": 8,
+      "density": {
+        "type": "minecraft:add",
+        "argument1": -0.390625,
+        "argument2": {
+          "type": "minecraft:add",
+          "argument1": 0.1171875,
+          "argument2": {
+            "type": "minecraft:mul",
+            "argument1": {
+              "type": "minecraft:y_clamped_gradient",
+              "from_value": 0.0,
+              "from_y": -64,
+              "to_value": 1.0,
+              "to_y": -40
+            },
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": -0.1171875,
+              "argument2": {
+                "type": "minecraft:add",
+                "argument1": -0.078125,
+                "argument2": {
+                  "type": "minecraft:mul",
+                  "argument1": {
+                    "type": "minecraft:y_clamped_gradient",
+                    "from_value": 1.0,
+                    "from_y": 240,
+                    "to_value": 0.0,
+                    "to_y": 256
+                  },
+                  "argument2": {
+                    "type": "minecraft:add",
+                    "argument1": 0.078125,
+                    "argument2": {
+                      "type": "minecraft:clamp",
+                      "input": {
+                        "type": "minecraft:add",
+                        "argument1": -0.703125,
+                        "argument2": {
+                          "type": "minecraft:mul",
+                          "argument1": 4.0,
+                          "argument2": {
+                            "type": "minecraft:quarter_negative",
+                            "argument": {
+                              "type": "minecraft:mul",
+                              "argument1": {
+                                "type": "minecraft:add",
+                                "argument1": {
+                                  "type": "minecraft:y_clamped_gradient",
+                                  "from_value": 1.5,
+                                  "from_y": -64,
+                                  "to_value": -1.5,
+                                  "to_y": 320
+                                },
+                                "argument2": {
+                                  "type": "minecraft:cache_2d",
+                                  "argument": "minecraft:overworld/offset"
+                                }
+                              },
+                              "argument2": {
+                                "type": "minecraft:cache_2d",
+                                "argument": "minecraft:overworld/factor"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "max": 64.0,
+                      "min": -64.0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "lower_bound": -64,
+      "upper_bound": {
+        "type": "minecraft:clamp",
+        "input": {
+          "type": "minecraft:add",
+          "argument1": 128.0,
+          "argument2": {
+            "type": "minecraft:mul",
+            "argument1": -128.0,
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": {
+                "type": "minecraft:mul",
+                "argument1": 0.2734375,
+                "argument2": {
+                  "type": "minecraft:invert",
+                  "argument": {
+                    "type": "minecraft:cache_2d",
+                    "argument": "minecraft:overworld/factor"
+                  }
+                }
+              },
+              "argument2": {
+                "type": "minecraft:mul",
+                "argument1": -1.0,
+                "argument2": {
+                  "type": "minecraft:cache_2d",
+                  "argument": "minecraft:overworld/offset"
+                }
+              }
+            }
+          }
+        },
+        "max": 320.0,
+        "min": -40.0
+      }
+    },
     "final_density": "isekai_api:hook/final_density",
     "vein_toggle": "minecraft:zero",
     "vein_ridged": "minecraft:zero",

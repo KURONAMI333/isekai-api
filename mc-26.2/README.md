@@ -1,10 +1,12 @@
 # Isekai API
 
-> Build any world from datapack — a toolbox of neutral worldgen primitives for shape, biomes, dimensions, and re-placing existing content. NeoForge 1.21.1.
+> Build any world from datapack — a toolbox of neutral worldgen primitives for shape, biomes, dimensions, and re-placing existing content. Minecraft 26.2 — NeoForge and Fabric.
 > **Unrelated to the *Isekai Adventure* modpack.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![NeoForge 1.21.1](https://img.shields.io/badge/NeoForge-1.21.1-orange.svg)](https://neoforged.net)
+[![Minecraft 26.2](https://img.shields.io/badge/Minecraft-26.2-orange.svg)](https://www.minecraft.net)
+
+**This cell targets Minecraft 26.2 only** (`[26.2, 26.3)`), on both NeoForge and Fabric. It is **not** compatible with 26.1.2: the surface-rule code references APIs that exist only in 26.2, so 26.1.2 support will be a separate cell. Not supported in this 26.2 cell: **WoodSet** and **GameTest** (their sources remain in-tree but are excluded from the 26.2 builds; `examples/4_wood/` does not compile here, and `/isekai validate` skips its wood audit). One loader difference to know: per-biome atmosphere colours and sounds (`sky_color`, `fog_color`, `water_fog_color`, ambient particles/sounds, background music set through `modify_biome`) apply on Fabric, but on **NeoForge 26.2 the biome-info builder cannot reach the environment attributes, so those fields are no-ops** — use the dimension-wide `client_atmosphere` (sky/fog) there instead.
 
 ---
 
@@ -47,7 +49,7 @@ new dimension, then override just its terrain-shape hook:
 }
 ```
 
-Add `isekai_api` to your `neoforge.mods.toml` deps, launch, create a world, and travel to the
+Add `isekai_api` to your deps (`neoforge.mods.toml` on NeoForge, `fabric.mod.json` on Fabric), launch, create a world, and travel to the
 `skyland` dimension. Change only the hook to change the world — `band_density.invert: true` hangs
 the terrain from the top; `solidity_bias` shifts islands ↔ continents. The full example (with a
 README) is [`examples/1_shape/floating_island/`](examples/1_shape/floating_island/).
@@ -356,7 +358,7 @@ omitted from the builder chain.
 | `/isekai query dimensions` | List dimensions with declared worldshape |
 | `/isekai query worldshape <dim>` | Inspect a single dimension's declaration |
 | `/isekai query atmosphere <biome>` | Report a biome's resolved sky/fog/water/foliage/grass colors (decimal + hex) |
-| `/isekai validate <namespace>` | Validate every `isekai/*.json` under that namespace, then the wood sets declared in it: loot tables, block/item tag membership, recipes, blockstates, models, textures and language keys, listed by kind |
+| `/isekai validate <namespace>` | Validate every `isekai/*.json` under that namespace, then the wood sets declared in it (wood validation is skipped on 26.2, where WoodSet is unsupported): loot tables, block/item tag membership, recipes, blockstates, models, textures and language keys, listed by kind |
 | `/isekai validate dimension <dim>` | Runtime diagnosis: LevelStem profile (build height, sea level), `applies_to` that matches no biome, out-of-bounds `playable_range`, features skipped in this dimension |
 | `/isekai preview range <id> [dim]` | Show overworld-resolved + per-dim VerticalRange |
 | `/isekai preview column <dim> <x> <z>` | Sample the base column at (x, z) and dump the block at each playable-band Y |

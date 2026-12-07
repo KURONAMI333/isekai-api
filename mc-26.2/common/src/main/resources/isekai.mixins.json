@@ -25,7 +25,8 @@
     "WorldGenSettingsEncodeMixin"
   ],
   "client": [
-    "ClientLevelSkyColorMixin"
+    "ClientLevelSkyColorMixin",
+    "SkyColorLayerMixin"
   ],
   "server": [],
   "injectors": {
