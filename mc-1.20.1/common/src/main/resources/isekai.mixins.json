@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "package": "com.kuronami.isekaiapi.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8.5",
+  "refmap": "isekai.refmap.json",
+  "mixins": [
+    "BeehiveDecoratorEmptyLogsMixin",
+    "BiomeClimateAccessor",
+    "BiomeSourceAccessor",
+    "ChunkGeneratorBiomeSourceAccessor",
+    "ChunkGeneratorDecorationMixin",
+    "ClimateParameterListAccessor",
+    "ConfiguredFeatureBuildHeightMixin",
+    "HolderReferenceInvoker",
+    "HeightAccessors\$BiasedToBottomHeightAccessor",
+    "HeightAccessors\$ConstantHeightAccessor",
+    "HeightAccessors\$HeightRangePlacementAccessor",
+    "HeightAccessors\$TrapezoidHeightAccessor",
+    "HeightAccessors\$UniformHeightAccessor",
+    "HeightAccessors\$VeryBiasedToBottomHeightAccessor",
+    "HeightAccessors\$WeightedListHeightAccessor",
+    "MultiNoiseBiomeSourceAccessor",
+    "NaturalSpawnerChunkGenerationMixin",
+    "NaturalSpawnerMobsAtMixin",
+    "NoiseBasedChunkGeneratorCarverMixin",
+    "NoiseBasedChunkGeneratorSettingsMixin",
+    "PlacedFeatureScopeMixin",
+    "ProtoChunkDimensionMixin",
+    "StructureFindValidGenerationPointMixin",
+    "SurfaceContextAccessor",
+    "WorldDimensionsInvoker",
+    "WorldDimensionsStabilityMixin",
+    "WorldGenSettingsEncodeMixin"
+  ],
+  "client": [
+    "ClientLevelSkyColorMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

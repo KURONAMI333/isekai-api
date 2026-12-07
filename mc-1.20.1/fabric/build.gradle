@@ -1,0 +1,85 @@
+plugins {
+    id 'multiloader-loader'
+    id 'fabric-loom'
+}
+
+base {
+    archivesName = mod_id
+}
+
+// WoodSet datagen and GameTests are not compiled on Fabric (same as 1.21.1).
+sourceSets.main.java {
+    exclude 'com/kuronami/isekaiapi/impl/wood/**'
+    exclude 'com/kuronami/isekaiapi/client/wood/**'
+}
+
+dependencies {
+    runtimeOnly 'org.jetbrains:annotations:24.1.0'
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    implementation project(":common")
+}
+
+loom {
+    if (project(":common").file("src/main/resources/${mod_id}.accesswidener").exists()) {
+        accessWidenerPath.set(project(":common").file("src/main/resources/${mod_id}.accesswidener"))
+    }
+    mixin {
+        defaultRefmapName.set("isekai.refmap.json")
+    }
+    runs {
+        client {
+            client()
+            setConfigName('Fabric Client')
+            ideConfigGenerated(true)
+            runDir('runs/client')
+        }
+        server {
+            server()
+            setConfigName('Fabric Server')
+            ideConfigGenerated(true)
+            runDir('runs/server')
+        }
+    }
+}
+
+def testPayloadExcludes = { CopySpec spec ->
+    spec.exclude 'com/kuronami/isekaiapi/gametest/**'
+    spec.exclude 'data/isekai_api/structure/**'
+    spec.exclude 'data/isekai_verify/**'
+    spec.exclude 'data/isekai_api_test/**'
+    spec.exclude 'data/minecraft/worldgen/noise_settings/overworld.json'
+    spec.exclude 'data/minecraft/worldgen/world_preset/normal.json'
+    spec.exclude 'example_species/**'
+    spec.exclude 'com/kuronami/isekaiapi/examples/**'
+}
+tasks.named('jar', Jar) { testPayloadExcludes(it) }
+tasks.named('sourcesJar', Jar) { testPayloadExcludes(it) }
+
+tasks.named('javadoc', Javadoc) {
+    source = sourceSets.main.allJava.matching {
+        include 'com/kuronami/isekaiapi/api/**'
+    }
+    source(fileTree(rootProject.file('common/src/main/java').absolutePath) {
+        include 'com/kuronami/isekaiapi/api/**'
+    })
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:all,-missing,-reference', '-quiet')
+}
+
+tasks.named('remapJar') {
+    archiveFileName.set("${mod_id}-${version}+fabric-${minecraft_version}.jar")
+}
+
+jar {
+    from(rootProject.file('LICENSE'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

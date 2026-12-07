@@ -61,3 +61,6 @@ branding/
 ### Python (repo tooling) ###
 __pycache__/
 *.pyc
+
+# 1.20.1 Forge unit-test runtime logs
+mc-1.20.1/forge/logs/

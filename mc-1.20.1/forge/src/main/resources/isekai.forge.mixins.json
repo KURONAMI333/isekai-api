@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "com.kuronami.isekaiapi.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8.5",
+  "refmap": "isekai.refmap.json",
+  "mixins": [
+    "ModifiableBiomeInfoAccessor",
+    "ServerLifecycleHooksReconcileMixin"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

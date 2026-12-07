@@ -1,0 +1,131 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev.legacyforge'
+    id 'idea'
+}
+
+mixin {
+    add(sourceSets.main, "isekai.refmap.json")
+    config("isekai.mixins.json")
+    config("isekai.forge.mixins.json")
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+
+    validateAccessTransformers = false
+
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers = [at.absolutePath]
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+
+    // LegacyForge has no unitTest DSL: put Minecraft+Forge on the test
+    // classpath directly so :test can bootstrap registries.
+    addModdingDependenciesTo(sourceSets.test)
+}
+
+// WoodSet datagen and the GameTest harness depend on NeoForge-only APIs that
+// Forge 1.20.1 does not have; sources stay on disk but are not compiled here
+// (same exclusions as the mc-26.3 cell).
+sourceSets.main.java {
+    exclude 'com/kuronami/isekaiapi/gametest/**'
+    exclude 'com/kuronami/isekaiapi/impl/wood/**'
+    exclude 'com/kuronami/isekaiapi/client/wood/**'
+    exclude 'com/kuronami/isekaiapi/examples/**'
+    exclude 'com/kuronami/isekaiapi/api/wood/**'
+    exclude 'com/kuronami/isekaiapi/platform/forge/ForgeWoodAuditor.java'
+}
+sourceSets.test.java {
+    exclude 'com/kuronami/isekaiapi/gametest/**'
+    exclude 'com/kuronami/isekaiapi/impl/wood/**'
+}
+
+sourceSets.main.resources.srcDir 'src/generated/resources'
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    compileOnly project(":common")
+    runtimeOnly 'org.jetbrains:annotations:24.1.0'
+    annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.jetbrains:annotations:24.1.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+def testPayloadExcludes = { CopySpec spec ->
+    spec.exclude 'com/kuronami/isekaiapi/gametest/**'
+    spec.exclude 'data/isekai_api/structure/**'
+    spec.exclude 'data/isekai_verify/**'
+    spec.exclude 'data/isekai_api_test/**'
+    spec.exclude 'example_species/**'
+    spec.exclude 'com/kuronami/isekaiapi/examples/**'
+}
+tasks.named('jar', Jar) { testPayloadExcludes(it) }
+tasks.named('sourcesJar', Jar) { testPayloadExcludes(it) }
+
+// Consumers only touch api/ — scope javadoc there, mirroring the 1.21.1 cell.
+tasks.named('javadoc', Javadoc) {
+    source = sourceSets.main.allJava.matching {
+        include 'com/kuronami/isekaiapi/api/**'
+    }
+    source(fileTree(rootProject.file('common/src/main/java').absolutePath) {
+        include 'com/kuronami/isekaiapi/api/**'
+    })
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:all,-missing,-reference', '-quiet')
+}
+
+tasks.withType(GenerateModuleMetadata).configureEach {
+    enabled = false
+}
+
+jar {
+    finalizedBy('reobfJar')
+    archiveFileName.set("${mod_id}-${version}+forge-${minecraft_version}.jar")
+    manifest.attributes([
+            "MixinConfigs": "isekai.mixins.json,isekai.forge.mixins.json"
+    ])
+}
+
+tasks.named('reobfJar') {
+    archiveFileName.set("${mod_id}-${version}+forge-${minecraft_version}.jar")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
