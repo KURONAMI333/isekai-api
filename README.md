@@ -8,11 +8,11 @@ repositories {
     maven { url = "https://raw.githubusercontent.com/KURONAMI333/isekai-api/maven" }
 }
 dependencies {
-    compileOnly "com.kuronami.isekaiapi:isekai_api:3.0.0"
+    compileOnly "com.kuronami.isekaiapi:isekai_api:3.1.0"
 }
 ```
 
-The published pom declares no dependencies: consumers bring their own NeoForge.
+The published pom declares no dependencies: consumers bring their own NeoForge. The artifact is the NeoForge 1.21.1 build; jars for the other Minecraft versions and loaders are on CurseForge and GitHub Releases.
 Source, issues and documentation live on [`main`](https://github.com/KURONAMI333/isekai-api).
 
 MIT.
