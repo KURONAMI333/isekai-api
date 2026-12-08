@@ -17,7 +17,7 @@ ${mod_description}
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
-    versionRange="[26.1.2,)"
+    versionRange="[26.1,)"
     ordering="NONE"
     side="BOTH"
 
