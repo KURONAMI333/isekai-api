@@ -36,7 +36,7 @@ import java.util.Objects;
  * where the spec carries no rows for it. Carver steps with no rows are
  * omitted, as vanilla's own biome files do; an all-empty carver table
  * renders as {@code {}}.
- * @since 3.2.0
+ * @since 3.1.0
  */
 public final class BiomeScaffolder {
 
@@ -49,7 +49,7 @@ public final class BiomeScaffolder {
      * @param spec the skeleton to render
      * @return the biome JSON object, ready to write to
      *         {@code data/<ns>/worldgen/biome/<name>.json}; never {@code null}
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static JsonObject toJson(BiomeScaffoldSpec spec) {
         Objects.requireNonNull(spec, "spec");

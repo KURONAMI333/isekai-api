@@ -57,20 +57,20 @@ import java.util.Objects;
  *   <li>{@code isekai_api:add_points} — add climate points to a multi-noise
  *       biome source, growing its climate table.</li>
  * </ul>
- * @since 3.2.0
+ * @since 3.1.0
  */
 public sealed interface WorldgenInjection
         permits WorldgenInjection.AddSurfaceRule, WorldgenInjection.WrapNoiseRouter,
         WorldgenInjection.ForceBiomePlacement, WorldgenInjection.ReplaceBiomePartially,
         WorldgenInjection.ReplaceBiomeFully, WorldgenInjection.AddBiomePoints {
 
-    /** Dimension keys this declaration applies to; empty means nowhere. @since 3.2.0 */
+    /** Dimension keys this declaration applies to; empty means nowhere. @since 3.1.0 */
     List<ResourceKey<Level>> dimensions();
 
-    /** Ordering key within its application step; lower runs first. @since 3.2.0 */
+    /** Ordering key within its application step; lower runs first. @since 3.1.0 */
     int priority();
 
-    /** Load condition gating this declaration. @since 3.2.0 */
+    /** Load condition gating this declaration. @since 3.1.0 */
     LoadPredicate predicate();
 
     private static String injectionPath(WorldgenInjection value) {
@@ -83,7 +83,7 @@ public sealed interface WorldgenInjection
         throw new IllegalArgumentException("unknown WorldgenInjection: " + value);
     }
 
-    /** Dispatching codec keyed on the {@code "type"} field. @since 3.2.0 */
+    /** Dispatching codec keyed on the {@code "type"} field. @since 3.1.0 */
     Codec<WorldgenInjection> CODEC = IsekaiDispatch.lazyCodec(
             () -> IsekaiDispatch.TYPE_ID.<WorldgenInjection>dispatch(
                     "type",
@@ -107,7 +107,7 @@ public sealed interface WorldgenInjection
      * Prepended rules are tried first, so a prepended rule wins where it
      * matches; appended rules only fill in where the dimension's own rule (and
      * every earlier append) produced nothing.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     record AddSurfaceRule(List<ResourceKey<Level>> dimensions, int priority, LoadPredicate predicate,
                           Placement placement, SurfaceRules.RuleSource rule)
@@ -119,7 +119,7 @@ public sealed interface WorldgenInjection
             Objects.requireNonNull(rule, "rule");
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<AddSurfaceRule> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(AddSurfaceRule::dimensions),
                 IsekaiCodecs.optionalField("priority", Codec.INT, 0).forGetter(AddSurfaceRule::priority),
@@ -128,14 +128,14 @@ public sealed interface WorldgenInjection
                 SurfaceRules.RuleSource.CODEC.fieldOf("rule").forGetter(AddSurfaceRule::rule))
                 .apply(i, AddSurfaceRule::new));
 
-        /** Where the added rule sits relative to the dimension's own surface rule. @since 3.2.0 */
+        /** Where the added rule sits relative to the dimension's own surface rule. @since 3.1.0 */
         public enum Placement implements StringRepresentable {
-            /** Before the dimension's own rule. @since 3.2.0 */
+            /** Before the dimension's own rule. @since 3.1.0 */
             PREPEND("prepend"),
-            /** After the dimension's own rule. @since 3.2.0 */
+            /** After the dimension's own rule. @since 3.1.0 */
             APPEND("append");
 
-            /** Codec over the serialized names. @since 3.2.0 */
+            /** Codec over the serialized names. @since 3.1.0 */
             public static final Codec<Placement> CODEC = StringRepresentable.fromEnum(Placement::values);
 
             private final String serializedName;
@@ -157,7 +157,7 @@ public sealed interface WorldgenInjection
      * intact unless the operation is {@code replace}. Surface-rule additions
      * and router wraps for the same dimension are composed into a single
      * rebuilt noise settings, so neither overwrites the other.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     record WrapNoiseRouter(List<ResourceKey<Level>> dimensions, int priority, LoadPredicate predicate,
                            RouterField target, Operation operation, DensityFunction function)
@@ -170,7 +170,7 @@ public sealed interface WorldgenInjection
             Objects.requireNonNull(function, "function");
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<WrapNoiseRouter> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(WrapNoiseRouter::dimensions),
                 IsekaiCodecs.optionalField("priority", Codec.INT, 0).forGetter(WrapNoiseRouter::priority),
@@ -180,40 +180,40 @@ public sealed interface WorldgenInjection
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("function").forGetter(WrapNoiseRouter::function))
                 .apply(i, WrapNoiseRouter::new));
 
-        /** One of the fifteen density-function fields of a noise router. @since 3.2.0 */
+        /** One of the fifteen density-function fields of a noise router. @since 3.1.0 */
         public enum RouterField implements StringRepresentable {
-            /** Cave carving / entrances barrier noise. @since 3.2.0 */
+            /** Cave carving / entrances barrier noise. @since 3.1.0 */
             BARRIER("barrier"),
-            /** Aquifer floodedness noise. @since 3.2.0 */
+            /** Aquifer floodedness noise. @since 3.1.0 */
             FLUID_LEVEL_FLOODEDNESS("fluid_level_floodedness"),
-            /** Aquifer spread noise. @since 3.2.0 */
+            /** Aquifer spread noise. @since 3.1.0 */
             FLUID_LEVEL_SPREAD("fluid_level_spread"),
-            /** Lava aquifer noise. @since 3.2.0 */
+            /** Lava aquifer noise. @since 3.1.0 */
             LAVA("lava"),
-            /** Climate temperature noise. @since 3.2.0 */
+            /** Climate temperature noise. @since 3.1.0 */
             TEMPERATURE("temperature"),
-            /** Climate vegetation (humidity) noise. @since 3.2.0 */
+            /** Climate vegetation (humidity) noise. @since 3.1.0 */
             VEGETATION("vegetation"),
-            /** Continentalness noise. @since 3.2.0 */
+            /** Continentalness noise. @since 3.1.0 */
             CONTINENTS("continents"),
-            /** Erosion noise. @since 3.2.0 */
+            /** Erosion noise. @since 3.1.0 */
             EROSION("erosion"),
-            /** Depth noise. @since 3.2.0 */
+            /** Depth noise. @since 3.1.0 */
             DEPTH("depth"),
-            /** Ridges noise. @since 3.2.0 */
+            /** Ridges noise. @since 3.1.0 */
             RIDGES("ridges"),
-            /** Density before jaggedness is applied. @since 3.2.0 */
+            /** Density before jaggedness is applied. @since 3.1.0 */
             INITIAL_DENSITY_WITHOUT_JAGGEDNESS("initial_density_without_jaggedness"),
-            /** Final terrain density. @since 3.2.0 */
+            /** Final terrain density. @since 3.1.0 */
             FINAL_DENSITY("final_density"),
-            /** Ore-vein toggle noise. @since 3.2.0 */
+            /** Ore-vein toggle noise. @since 3.1.0 */
             VEIN_TOGGLE("vein_toggle"),
-            /** Ore-vein ridged noise. @since 3.2.0 */
+            /** Ore-vein ridged noise. @since 3.1.0 */
             VEIN_RIDGED("vein_ridged"),
-            /** Ore-vein gap noise. @since 3.2.0 */
+            /** Ore-vein gap noise. @since 3.1.0 */
             VEIN_GAP("vein_gap");
 
-            /** Codec over the serialized names. @since 3.2.0 */
+            /** Codec over the serialized names. @since 3.1.0 */
             public static final Codec<RouterField> CODEC = StringRepresentable.fromEnum(RouterField::values);
 
             private final String serializedName;
@@ -228,20 +228,20 @@ public sealed interface WorldgenInjection
             }
         }
 
-        /** How the wrapping function combines with the field's current value. @since 3.2.0 */
+        /** How the wrapping function combines with the field's current value. @since 3.1.0 */
         public enum Operation implements StringRepresentable {
-            /** {@code current + function}. @since 3.2.0 */
+            /** {@code current + function}. @since 3.1.0 */
             ADD("add"),
-            /** {@code current * function}. @since 3.2.0 */
+            /** {@code current * function}. @since 3.1.0 */
             MULTIPLY("multiply"),
-            /** {@code min(current, function)}. @since 3.2.0 */
+            /** {@code min(current, function)}. @since 3.1.0 */
             MIN("min"),
-            /** {@code max(current, function)}. @since 3.2.0 */
+            /** {@code max(current, function)}. @since 3.1.0 */
             MAX("max"),
-            /** Discard the current value and use {@code function} alone. @since 3.2.0 */
+            /** Discard the current value and use {@code function} alone. @since 3.1.0 */
             REPLACE("replace");
 
-            /** Codec over the serialized names. @since 3.2.0 */
+            /** Codec over the serialized names. @since 3.1.0 */
             public static final Codec<Operation> CODEC = StringRepresentable.fromEnum(Operation::values);
 
             private final String serializedName;
@@ -262,7 +262,7 @@ public sealed interface WorldgenInjection
      * the biome-replacement variants: it wins over partial and full
      * replacements and does not ask what the base source said. With an
      * {@code always} zone it replaces the dimension's biomes wholesale.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     record ForceBiomePlacement(List<ResourceKey<Level>> dimensions, int priority, LoadPredicate predicate,
                                ResourceKey<Biome> replacement, BiomeZone zone)
@@ -274,7 +274,7 @@ public sealed interface WorldgenInjection
             zone = zone == null ? new BiomeZone.Always() : zone;
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<ForceBiomePlacement> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(ForceBiomePlacement::dimensions),
                 IsekaiCodecs.optionalField("priority", Codec.INT, 0).forGetter(ForceBiomePlacement::priority),
@@ -289,7 +289,7 @@ public sealed interface WorldgenInjection
      * holds, answer {@code replacement} instead. The zone chooses the share:
      * a noise threshold paints a fraction of the target biome, a climate zone
      * only its warm half, a height band only its underground part.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     record ReplaceBiomePartially(List<ResourceKey<Level>> dimensions, int priority, LoadPredicate predicate,
                                  BiomeSelection targets, ResourceKey<Biome> replacement, BiomeZone zone)
@@ -302,7 +302,7 @@ public sealed interface WorldgenInjection
             zone = zone == null ? new BiomeZone.Always() : zone;
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<ReplaceBiomePartially> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(ReplaceBiomePartially::dimensions),
                 IsekaiCodecs.optionalField("priority", Codec.INT, 0).forGetter(ReplaceBiomePartially::priority),
@@ -318,7 +318,7 @@ public sealed interface WorldgenInjection
      * The replaced biomes stay in the dimension's possible-biome set (feature
      * sorting and biome lookup keep seeing them); they simply never win a
      * position any more.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     record ReplaceBiomeFully(List<ResourceKey<Level>> dimensions, int priority, LoadPredicate predicate,
                              BiomeSelection targets, ResourceKey<Biome> replacement)
@@ -330,7 +330,7 @@ public sealed interface WorldgenInjection
             Objects.requireNonNull(replacement, "replacement");
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<ReplaceBiomeFully> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(ReplaceBiomeFully::dimensions),
                 IsekaiCodecs.optionalField("priority", Codec.INT, 0).forGetter(ReplaceBiomeFully::priority),
@@ -348,7 +348,7 @@ public sealed interface WorldgenInjection
      * is logged and skipped; when a shared preset backs the source, the preset
      * itself is extended and every dimension using that preset sees the new
      * points (logged at apply time).
-     * @since 3.2.0
+     * @since 3.1.0
      */
     record AddBiomePoints(List<ResourceKey<Level>> dimensions, int priority, LoadPredicate predicate,
                           List<ClimatePointEntry> points)
@@ -359,7 +359,7 @@ public sealed interface WorldgenInjection
             points = List.copyOf(points);
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<AddBiomePoints> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(AddBiomePoints::dimensions),
                 IsekaiCodecs.optionalField("priority", Codec.INT, 0).forGetter(AddBiomePoints::priority),
@@ -367,14 +367,14 @@ public sealed interface WorldgenInjection
                 ClimatePointEntry.CODEC.listOf().fieldOf("points").forGetter(AddBiomePoints::points))
                 .apply(i, AddBiomePoints::new));
 
-        /** One climate-table row: a parameter point and the biome it selects. @since 3.2.0 */
+        /** One climate-table row: a parameter point and the biome it selects. @since 3.1.0 */
         public record ClimatePointEntry(Climate.ParameterPoint point, ResourceKey<Biome> biome) {
             public ClimatePointEntry {
                 Objects.requireNonNull(point, "point");
                 Objects.requireNonNull(biome, "biome");
             }
 
-            /** Codec over {@code point} + {@code biome} fields. @since 3.2.0 */
+            /** Codec over {@code point} + {@code biome} fields. @since 3.1.0 */
             public static final Codec<ClimatePointEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
                     Climate.ParameterPoint.CODEC.fieldOf("point").forGetter(ClimatePointEntry::point),
                     ResourceKey.codec(Registries.BIOME).fieldOf("biome").forGetter(ClimatePointEntry::biome))

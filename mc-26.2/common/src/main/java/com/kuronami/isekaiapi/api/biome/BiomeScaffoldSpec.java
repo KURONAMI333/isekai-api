@@ -36,7 +36,7 @@ import java.util.OptionalInt;
  * explicit climate and colours, {@link #empty(float, float)} for the bare
  * minimum. Both templates leave carvers, features, spawners and spawn costs
  * empty; the builder adds rows step by step.
- * @since 3.2.0
+ * @since 3.1.0
  */
 public record BiomeScaffoldSpec(
         boolean hasPrecipitation,
@@ -134,7 +134,7 @@ public record BiomeScaffoldSpec(
      * @param waterColor water colour as a packed 24-bit RGB int
      * @param waterFogColor underwater fog colour as a packed 24-bit RGB int
      * @return a spec ready to render (or extend) — never {@code null}
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static BiomeScaffoldSpec overworldLike(float temperature, float downfall,
                                                   int skyColor, int fogColor,
@@ -155,13 +155,13 @@ public record BiomeScaffoldSpec(
      * @param temperature biome base temperature
      * @param downfall rain/snow amount, conventionally in {@code [0, 1]}
      * @return a spec ready to render (or extend) — never {@code null}
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static BiomeScaffoldSpec empty(float temperature, float downfall) {
         return overworldLike(temperature, downfall, 0, 0, 0, 0);
     }
 
-    /** A builder seeded with the {@link #empty(float, float)} defaults at temperature {@code 0.8} and downfall {@code 0.4}. @return a new builder; never {@code null} @since 3.2.0 */
+    /** A builder seeded with the {@link #empty(float, float)} defaults at temperature {@code 0.8} and downfall {@code 0.4}. @return a new builder; never {@code null} @since 3.1.0 */
     public static Builder builder() {
         return new Builder();
     }
@@ -170,7 +170,7 @@ public record BiomeScaffoldSpec(
      * One mob-spawn row of a biome's {@code spawners} table: an entity type
      * id, its selection weight, and the pack-size range. Mirrors the fields
      * vanilla's biome JSON carries per spawner entry.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     /** Require a packed 24-bit RGB colour (the range biome JSON carries). */
     private static void checkColor(String name, int rgb) {
@@ -204,7 +204,7 @@ public record BiomeScaffoldSpec(
      * The spawn cost of one entity type in a biome: the energy budget a
      * spawn attempt charges, and the charge subtracted per spawned mob.
      * Mirrors vanilla's {@code spawn_costs} values.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public record SpawnCost(double energyBudget, double charge) {
     }
@@ -216,7 +216,7 @@ public record BiomeScaffoldSpec(
      * precipitation on, temperature {@code 0.8}, downfall {@code 0.4} and no
      * temperature modifier — the same neutral starting point as
      * {@link #empty(float, float)} with plains-like climate numbers.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static final class Builder {
 
@@ -243,7 +243,7 @@ public record BiomeScaffoldSpec(
          * Whether this biome shows precipitation (rain/snow) effects.
          * @param value {@code true} for precipitation, {@code false} for dry biomes
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder hasPrecipitation(boolean value) {
             this.hasPrecipitation = value;
@@ -254,7 +254,7 @@ public record BiomeScaffoldSpec(
          * The biome's base temperature.
          * @param value base temperature (vanilla plains is {@code 0.8})
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder temperature(float value) {
             this.temperature = value;
@@ -267,7 +267,7 @@ public record BiomeScaffoldSpec(
          * @param modifier the modifier; {@code null} means
          *                 {@link Biome.TemperatureModifier#NONE}
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder temperatureModifier(Biome.TemperatureModifier modifier) {
             this.temperatureModifier = modifier;
@@ -278,7 +278,7 @@ public record BiomeScaffoldSpec(
          * The biome's downfall (rain/snow amount), conventionally in {@code [0, 1]}.
          * @param value the downfall amount
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder downfall(float value) {
             this.downfall = value;
@@ -289,7 +289,7 @@ public record BiomeScaffoldSpec(
          * The sky colour as a packed 24-bit RGB int.
          * @param rgb the colour
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder skyColor(int rgb) {
             this.skyColor = rgb;
@@ -300,7 +300,7 @@ public record BiomeScaffoldSpec(
          * The fog colour as a packed 24-bit RGB int.
          * @param rgb the colour
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder fogColor(int rgb) {
             this.fogColor = rgb;
@@ -311,7 +311,7 @@ public record BiomeScaffoldSpec(
          * The water colour as a packed 24-bit RGB int.
          * @param rgb the colour
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder waterColor(int rgb) {
             this.waterColor = rgb;
@@ -322,7 +322,7 @@ public record BiomeScaffoldSpec(
          * The underwater fog colour as a packed 24-bit RGB int.
          * @param rgb the colour
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder waterFogColor(int rgb) {
             this.waterFogColor = rgb;
@@ -334,7 +334,7 @@ public record BiomeScaffoldSpec(
          * instead of the temperature/downfall tint table.
          * @param rgb the colour
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder grassColorOverride(int rgb) {
             this.grassColorOverride = OptionalInt.of(rgb);
@@ -346,7 +346,7 @@ public record BiomeScaffoldSpec(
          * instead of the temperature/downfall tint table.
          * @param rgb the colour
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder foliageColorOverride(int rgb) {
             this.foliageColorOverride = OptionalInt.of(rgb);
@@ -358,7 +358,7 @@ public record BiomeScaffoldSpec(
          * @param step the carving step ({@code air} or {@code liquid})
          * @param carver the configured carver id to append
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder carver(CarvingStep step, Identifier carver) {
             carvers.computeIfAbsent(Objects.requireNonNull(step, "step"), ignored -> new ArrayList<>())
@@ -371,7 +371,7 @@ public record BiomeScaffoldSpec(
          * @param step the carving step ({@code air} or {@code liquid})
          * @param carverIds the ids for that step, in placement order
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder carvers(CarvingStep step, List<Identifier> carverIds) {
             carvers.put(Objects.requireNonNull(step, "step"), new ArrayList<>(carverIds));
@@ -386,7 +386,7 @@ public record BiomeScaffoldSpec(
          * @param step the decoration step to append to
          * @param featureIds the placed-feature ids to append, in placement order
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder feature(GenerationStep.Decoration step, Identifier... featureIds) {
             Objects.requireNonNull(step, "step");
@@ -402,7 +402,7 @@ public record BiomeScaffoldSpec(
          * @param category the mob category this row belongs to
          * @param entry the spawn row to append
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder spawner(MobCategory category, SpawnEntry entry) {
             spawners.computeIfAbsent(Objects.requireNonNull(category, "category"),
@@ -417,7 +417,7 @@ public record BiomeScaffoldSpec(
          * @param energyBudget the energy budget charged per spawn attempt
          * @param charge the charge subtracted per spawned mob
          * @return {@code this}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public Builder spawnCost(Identifier entityType, double energyBudget, double charge) {
             spawnCosts.put(Objects.requireNonNull(entityType, "entityType"),
@@ -428,7 +428,7 @@ public record BiomeScaffoldSpec(
         /**
          * Freeze the accumulated state into an immutable spec.
          * @return the built spec; never {@code null}
-         * @since 3.2.0
+         * @since 3.1.0
          */
         public BiomeScaffoldSpec build() {
             return new BiomeScaffoldSpec(hasPrecipitation, temperature, temperatureModifier, downfall,

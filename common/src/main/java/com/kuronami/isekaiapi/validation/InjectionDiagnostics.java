@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
  * probes and the TerraBlender flag are parameters, so the rules are
  * unit-testable without a server); {@link #validate} only gathers them from
  * the running server.
- * @since 3.2.0
+ * @since 3.1.0
  */
 @ApiStatus.Internal
 public final class InjectionDiagnostics {
@@ -90,7 +90,7 @@ public final class InjectionDiagnostics {
      *
      * @param server the running server (registry access source)
      * @return the aggregated report; never {@code null}
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static Report validate(MinecraftServer server) {
         var biomeRegistry = server.registryAccess().registryOrThrow(Registries.BIOME);
@@ -118,7 +118,7 @@ public final class InjectionDiagnostics {
      * @param dimensionExists whether a dimension key resolves in the level-stem registry
      * @param terrablenderLoaded whether TerraBlender is present in this instance
      * @return the issues found, in declaration order; empty when clean
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static List<Issue> diagnose(Map<ResourceLocation, WorldgenInjection> declarations,
                                        Predicate<ResourceKey<Biome>> biomeExists,

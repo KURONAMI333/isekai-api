@@ -40,7 +40,7 @@ public final class Isekai {
         return IsekaiInternal.remap();
     }
 
-    /** Declare and inspect coexistence-layer injections into existing dimensions. @since 3.2.0 */
+    /** Declare and inspect coexistence-layer injections into existing dimensions. @since 3.1.0 */
     public static IsekaiInjections injections() {
         return IsekaiInternal.injections();
     }

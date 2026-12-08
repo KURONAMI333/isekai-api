@@ -108,7 +108,7 @@ public interface IsekaiPlatform {
      * as a {@code Lazy} and casts to that type in
      * {@code refreshFeaturesPerStep()} — installing a memoized supplier there
      * would break every later refresh with a {@code ClassCastException}.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     default void refreshFeaturesPerStep(ChunkGenerator generator) {
         var access = (ChunkGeneratorBiomeSourceAccessor) (Object) generator;

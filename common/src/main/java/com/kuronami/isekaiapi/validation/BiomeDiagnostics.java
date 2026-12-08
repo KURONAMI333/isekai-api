@@ -51,7 +51,7 @@ import java.util.stream.Collectors;
  * <p>The decision logic lives in the pure {@link #check} overload so it is
  * unit-testable without a server; {@link #validate(MinecraftServer, String)}
  * only gathers facts from the live registries and feeds them in.
- * @since 3.2.0
+ * @since 3.1.0
  */
 @ApiStatus.Internal
 public final class BiomeDiagnostics {
@@ -141,7 +141,7 @@ public final class BiomeDiagnostics {
      * @param facts the extracted biome facts
      * @param view the known registry ids to resolve references against
      * @return the issues for this biome, in check order; empty when clean
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static List<Issue> check(BiomeFacts facts, RegistryView view) {
         List<Issue> issues = new ArrayList<>();
@@ -207,7 +207,7 @@ public final class BiomeDiagnostics {
      * @param server the running server (registry access source)
      * @param namespace biome namespace to check, or {@code "all"}
      * @return the aggregated report; never {@code null}
-     * @since 3.2.0
+     * @since 3.1.0
      */
     public static Report validate(MinecraftServer server, String namespace) {
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);

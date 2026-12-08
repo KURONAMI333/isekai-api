@@ -4,7 +4,21 @@ All notable changes to Isekai API follow this file. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Compatibility policy — how datapack
 and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
-## [3.2.0] — Unreleased
+## [3.1.0] — 2026-12-08
+
+### Fixed
+
+- **Layered worldshapes can coexist per dimension type.** A `layered_worldshape` stack is now
+  stored per `Scope` instead of per dimension key, so a stack written for one selectable world
+  type (for example `sky_world:sky`) no longer replaces the stack another world type declared for
+  the same dimension. The active stack follows the level's `dimension_type` with the same rule as
+  single-layer worldshapes: a restricted stack beats an unrestricted one, then priority decides.
+- **A tree feature outside the build height no longer runs.** Tree features whose final resolved
+  origin falls below `minBuildHeight` or at/above `maxBuildHeight` are skipped, instead of letting
+  tree decorators index into an empty log list and stall the server thread. Non-tree features that
+  clamp out-of-range origins internally are left untouched.
+- **Per-scope reload cleanup.** `/reload` now removes only the single-layer or layered scopes that
+  disappeared from JSON instead of clearing per dimension or leaving stale sibling scopes behind.
 
 ### Added
 
@@ -43,22 +57,6 @@ and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMP
   against the live registries: missing replacement/point biomes and dimensions, the
   warning that `add_points` is skipped while TerraBlender is loaded, and the shared-preset
   note for `add_points` on a vanilla dimension.
-
-## [3.1.0] — Unreleased
-
-### Fixed
-
-- **Layered worldshapes can coexist per dimension type.** A `layered_worldshape` stack is now
-  stored per `Scope` instead of per dimension key, so a stack written for one selectable world
-  type (for example `sky_world:sky`) no longer replaces the stack another world type declared for
-  the same dimension. The active stack follows the level's `dimension_type` with the same rule as
-  single-layer worldshapes: a restricted stack beats an unrestricted one, then priority decides.
-- **A tree feature outside the build height no longer runs.** Tree features whose final resolved
-  origin falls below `minBuildHeight` or at/above `maxBuildHeight` are skipped, instead of letting
-  tree decorators index into an empty log list and stall the server thread. Non-tree features that
-  clamp out-of-range origins internally are left untouched.
-- **Per-scope reload cleanup.** `/reload` now removes only the single-layer or layered scopes that
-  disappeared from JSON instead of clearing per dimension or leaving stale sibling scopes behind.
 
 ### Changed
 

@@ -32,19 +32,19 @@ import java.util.Objects;
  *
  * <p>An injection whose predicate does not hold is skipped entirely: with no
  * active declarations the applier leaves vanilla worldgen untouched.
- * @since 3.2.0
+ * @since 3.1.0
  */
 public sealed interface LoadPredicate
         permits LoadPredicate.Always, LoadPredicate.ModLoaded, LoadPredicate.Not,
         LoadPredicate.And, LoadPredicate.Or {
 
-    /** Evaluate this predicate against the running instance. @since 3.2.0 */
+    /** Evaluate this predicate against the running instance. @since 3.1.0 */
     boolean test();
 
-    /** The unconditional predicate; the default wherever one is optional. @since 3.2.0 */
+    /** The unconditional predicate; the default wherever one is optional. @since 3.1.0 */
     LoadPredicate ALWAYS = new Always();
 
-    /** Dispatching codec keyed on the {@code "type"} field. @since 3.2.0 */
+    /** Dispatching codec keyed on the {@code "type"} field. @since 3.1.0 */
     Codec<LoadPredicate> CODEC = Codec.lazyInitialized(() -> IsekaiDispatch.TYPE_ID.<LoadPredicate>dispatch(
             "type",
             value -> ResourceLocation.fromNamespaceAndPath("isekai_api", switch (value) {
@@ -66,9 +66,9 @@ public sealed interface LoadPredicate
                                 + "isekai_api:and, isekai_api:or]");
             }));
 
-    /** Applies unconditionally. @since 3.2.0 */
+    /** Applies unconditionally. @since 3.1.0 */
     record Always() implements LoadPredicate {
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<Always> MAP_CODEC = MapCodec.unit(Always::new);
 
         @Override
@@ -77,7 +77,7 @@ public sealed interface LoadPredicate
         }
     }
 
-    /** Applies only when the mod with id {@code modId} is loaded. @since 3.2.0 */
+    /** Applies only when the mod with id {@code modId} is loaded. @since 3.1.0 */
     record ModLoaded(String modId) implements LoadPredicate {
         public ModLoaded {
             Objects.requireNonNull(modId, "modId");
@@ -86,7 +86,7 @@ public sealed interface LoadPredicate
             }
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<ModLoaded> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("mod_id").forGetter(ModLoaded::modId))
                 .apply(i, ModLoaded::new));
@@ -97,13 +97,13 @@ public sealed interface LoadPredicate
         }
     }
 
-    /** Applies only when the wrapped predicate does not hold. @since 3.2.0 */
+    /** Applies only when the wrapped predicate does not hold. @since 3.1.0 */
     record Not(LoadPredicate predicate) implements LoadPredicate {
         public Not {
             Objects.requireNonNull(predicate, "predicate");
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<Not> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 LoadPredicate.CODEC.fieldOf("predicate").forGetter(Not::predicate))
                 .apply(i, Not::new));
@@ -114,13 +114,13 @@ public sealed interface LoadPredicate
         }
     }
 
-    /** Applies only when every child predicate holds. @since 3.2.0 */
+    /** Applies only when every child predicate holds. @since 3.1.0 */
     record And(List<LoadPredicate> predicates) implements LoadPredicate {
         public And {
             predicates = List.copyOf(predicates);
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<And> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 LoadPredicate.CODEC.listOf().fieldOf("predicates").forGetter(And::predicates))
                 .apply(i, And::new));
@@ -131,13 +131,13 @@ public sealed interface LoadPredicate
         }
     }
 
-    /** Applies when at least one child predicate holds. @since 3.2.0 */
+    /** Applies when at least one child predicate holds. @since 3.1.0 */
     record Or(List<LoadPredicate> predicates) implements LoadPredicate {
         public Or {
             predicates = List.copyOf(predicates);
         }
 
-        /** Payload codec (no {@code "type"} field). @since 3.2.0 */
+        /** Payload codec (no {@code "type"} field). @since 3.1.0 */
         public static final MapCodec<Or> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 LoadPredicate.CODEC.listOf().fieldOf("predicates").forGetter(Or::predicates))
                 .apply(i, Or::new));

@@ -1,4 +1,4 @@
-# Isekai API 3.2.0 — Minecraft 1.20.1 cell
+# Isekai API 3.1.0 — Minecraft 1.20.1 cell
 
 | Item | Value |
 |---|---|
@@ -32,7 +32,7 @@ cell:
 | Mod-jar datapack visibility (Forge) | n/a | `pack.mcmeta` at the jar root with `pack_format: 15` is required |
 | Optional codec fields | lenient `optionalFieldOf` | strict optional handling (`IsekaiCodecs.optionalField`) — unknown/mistyped optional values fail decode instead of falling back silently |
 
-## Changelog note (3.2.0)
+## Changelog note (3.1.0)
 
 - Added: Minecraft 1.20.1 support (Forge + Fabric) for the worldshape,
   biome-source, remap and coexistence-injection (C layer) features.
@@ -43,5 +43,5 @@ cell:
   cancellation; atmosphere channel direction (S2C only); registered
   codec identity for the coexistence biome source.
 
-The root `CHANGELOG.md` 3.2.0 section should mirror the two bullets above
+The root `CHANGELOG.md` 3.1.0 section should mirror the two bullets above
 when the 1.21.1 and 1.20.1 cells are released together.

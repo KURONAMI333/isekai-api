@@ -21,7 +21,7 @@ import java.util.Optional;
  * <p>Registering a declaration only records it. Nothing changes in the world
  * until the server-start applier runs — and when no active declaration names
  * a dimension, that dimension's generator is never touched at all.
- * @since 3.2.0
+ * @since 3.1.0
  */
 public interface IsekaiInjections {
 
@@ -40,34 +40,34 @@ public interface IsekaiInjections {
      * start. The reliable registration windows are therefore mod
      * construction/common setup and, on NeoForge, a
      * {@code ServerAboutToStartEvent} handler at {@code EventPriority.HIGHEST}.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     void register(Identifier id, WorldgenInjection injection);
 
     /**
      * Remove the declaration held under {@code id}, whatever its source.
      * @return {@code true} when a declaration was removed
-     * @since 3.2.0
+     * @since 3.1.0
      */
     boolean unregister(Identifier id);
 
     /**
      * The declaration held under {@code id}, if any.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     Optional<WorldgenInjection> get(Identifier id);
 
     /**
      * Every registered declaration by id, as an unmodifiable snapshot sorted
      * by id.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     Map<Identifier, WorldgenInjection> all();
 
     /**
      * The declarations that name {@code dimension} in their dimension list,
      * as an unmodifiable snapshot sorted by id.
-     * @since 3.2.0
+     * @since 3.1.0
      */
     Map<Identifier, WorldgenInjection> forDimension(ResourceKey<Level> dimension);
 }

@@ -396,7 +396,7 @@ To depend on Isekai from another mod, add it as a `compileOnly` dependency:
 
 ```gradle
 repositories { maven { url = "https://raw.githubusercontent.com/KURONAMI333/isekai-api/maven" } }
-dependencies { compileOnly "com.kuronami.isekaiapi:isekai_api:3.0.1" }
+dependencies { compileOnly "com.kuronami.isekaiapi:isekai_api:3.1.0" }
 ```
 
 Full coordinates and the compatibility contract are in
@@ -443,7 +443,7 @@ Isekai ships neutral mathematical primitives instead of named helpers. Every con
 
 ## Downloads and support
 
-Downloads: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/isekai-api) · [GitHub Releases](https://github.com/KURONAMI333/isekai-api/releases/tag/v3.0.0).
+Downloads: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/isekai-api) · [GitHub Releases](https://github.com/KURONAMI333/isekai-api/releases/tag/v3.1.0).
 
 For bugs and questions, comment on the [CurseForge page](https://www.curseforge.com/minecraft/mc-mods/isekai-api) or DM [@kuronami333 on X](https://x.com/kuronami333).
 

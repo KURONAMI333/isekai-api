@@ -13,7 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
  * in its own enum. The serialized names stay {@code "air"} / {@code "liquid"} so existing
  * worldshape declarations keep decoding; at runtime both kinds join the one carver list.
  *
- * @since 3.2.0
+ * @since 3.1.0
  */
 @ApiStatus.Internal
 public enum CarvingStep implements StringRepresentable {

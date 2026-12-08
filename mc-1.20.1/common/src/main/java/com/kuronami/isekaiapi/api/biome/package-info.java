@@ -5,6 +5,6 @@
  * {@link com.kuronami.isekaiapi.api.biome.BiomeScaffolder} renders it as the
  * standard vanilla biome JSON a consumer's datapack or datagen tool
  * writes out.
- * @since 3.2.0
+ * @since 3.1.0
  */
 package com.kuronami.isekaiapi.api.biome;

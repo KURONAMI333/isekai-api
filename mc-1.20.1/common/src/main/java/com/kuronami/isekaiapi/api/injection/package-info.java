@@ -7,6 +7,6 @@
  *
  * <p>With no declarations registered, applying this layer is a no-op and
  * vanilla worldgen is left exactly as loaded.
- * @since 3.2.0
+ * @since 3.1.0
  */
 package com.kuronami.isekaiapi.api.injection;
