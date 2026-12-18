@@ -4,6 +4,17 @@ All notable changes to Isekai API follow this file. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Compatibility policy — how datapack
 and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
+## [3.1.1] — 2026-12-18
+
+### Fixed
+
+- **Fixed sky-colour Mixin conflict with Sodium and Embeddium.** Installing Isekai API alongside
+  Sodium or Embeddium on 1.21.1 or 1.20.1 crashed because both redirected
+  `CubicSampler.gaussianSampleVec3` in `ClientLevel#getSkyColor`. The `client_atmosphere.sky_color`
+  override now modifies the sampled sky colour at the local-variable store instead, so both mods
+  coexist cleanly while keeping vanilla day/night and weather shading. The 26.1.2, 26.2 and 26.3
+  builds were not affected and are unchanged.
+
 ## [3.1.0] — 2026-12-08
 
 ### Fixed
