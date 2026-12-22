@@ -175,6 +175,27 @@ class NoiseSettingsRebuilderTest {
     }
 
     @Test
+    void appendDescendsIntoHolderHolderReference() {
+        MaterialRule referenced = MaterialRules.sequence(
+                MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false,
+                        net.minecraft.world.level.levelgen.placement.CaveSurface.FLOOR),
+                        MaterialRules.state(Blocks.GRAVEL.defaultBlockState())),
+                MaterialRules.state(Blocks.STONE.defaultBlockState()));
+        MaterialRule original = MaterialRules.sequence(
+                MaterialRules.state(Blocks.DIRT.defaultBlockState()),
+                new MaterialRule.HolderHolder(Holder.direct(referenced)));
+        MaterialRule composed = NoiseSettingsRebuilder.composeSurface(original,
+                List.of(surfaceRule(WorldgenInjection.AddSurfaceRule.Placement.APPEND, Blocks.GOLD_BLOCK)));
+
+        var rules = encodeRule(composed).getAsJsonArray("sequence");
+        assertEquals(4, rules.size(), rules.toString());
+        assertTrue(rules.get(0).toString().contains("minecraft:dirt"), rules.get(0).toString());
+        assertTrue(rules.get(1).toString().contains("minecraft:gravel"), rules.get(1).toString());
+        assertTrue(rules.get(2).toString().contains("minecraft:gold_block"), rules.get(2).toString());
+        assertTrue(rules.get(3).toString().contains("minecraft:stone"), rules.get(3).toString());
+    }
+
+    @Test
     void routerWrapsFoldInOrderAndReplaceSwapsWholesale() {
         NoiseGeneratorSettings original = dummySettings();
         DensityFunction addend = DensityFunctions.constant(0.5F);

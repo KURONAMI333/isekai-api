@@ -126,6 +126,9 @@ public final class NoiseSettingsRebuilder {
      */
     private static Optional<List<MaterialRule>> insertBeforeTerminalBlock(MaterialRule rule,
                                                                           List<MaterialRule> toInsert) {
+        if (rule instanceof MaterialRule.HolderHolder holderHolder && holderHolder.holder().isBound()) {
+            return insertBeforeTerminalBlock(holderHolder.holder().value(), toInsert);
+        }
         if (rule instanceof BlockRule) {
             List<MaterialRule> out = new ArrayList<>(toInsert.size() + 1);
             out.addAll(toInsert);
@@ -149,6 +152,9 @@ public final class NoiseSettingsRebuilder {
 
     /** True when the rule's last evaluable branch is an unconditional block fill. */
     private static boolean endsWithUnconditionalBlock(MaterialRule rule) {
+        if (rule instanceof MaterialRule.HolderHolder holderHolder && holderHolder.holder().isBound()) {
+            return endsWithUnconditionalBlock(holderHolder.holder().value());
+        }
         if (rule instanceof BlockRule) {
             return true;
         }
