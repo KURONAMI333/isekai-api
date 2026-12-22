@@ -2,11 +2,10 @@
   "//": "Path: data/<ns>/worldgen/noise_settings/<name>.json — a new noise_settings document.",
   "//1": "Every top-level field is REQUIRED. The noise_router defines terrain shape and biome-sampling axes; the values here are the standard overworld pattern with the FINAL_DENSITY slot left as a placeholder (replace with your own terrain expression — typically wrapped in isekai_api:sloped_density).",
   "//2": "For an ocean / island world, delete the aquifers object to avoid perched-water waterfalls on coasts (the codec default applies).",
-  "//3": "Surface rule below is a minimal sand-over-sandstone — swap in isekai_api:strata for a multi-band stack.",
+  "//3": "Surface rule below is bedrock floor + a minimal strata stack + a final unconditional stone fill. The trailing stone matters: on 26.4 the default block is no longer a separate noise_settings field, so anything the rule does not claim stays air. Swap the strata bands for your own blocks, and keep an unconditional block last.",
   "sea_level": 63,
   "disable_mob_generation": false,
   "legacy_random_source": false,
-  "default_block": "minecraft:stone",
   "default_fluid": {
     "id": "minecraft:water",
     "properties": {
@@ -109,6 +108,10 @@
             "thickness": 3
           }
         ]
+      },
+      {
+        "type": "minecraft:block",
+        "result_state": "minecraft:stone"
       }
     ]
   }

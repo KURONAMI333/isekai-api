@@ -1,11 +1,11 @@
 package com.kuronami.isekaiapi.command.sub;
 
 import com.kuronami.isekaiapi.api.Isekai;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -36,8 +36,8 @@ public final class PreviewCommand {
                                         .executes(PreviewCommand::previewSpecificDim))))
                 .then(Commands.literal("column")
                         .then(Commands.argument("dim", IdentifierArgument.id())
-                                .then(Commands.argument("x", IntegerArgumentType.integer())
-                                        .then(Commands.argument("z", IntegerArgumentType.integer())
+                                .then(Commands.argument("x", IntegerArgument.integer())
+                                        .then(Commands.argument("z", IntegerArgument.integer())
                                                 .executes(PreviewCommand::previewColumn)))));
     }
 
@@ -51,8 +51,8 @@ public final class PreviewCommand {
     private static int previewColumn(CommandContext<CommandSourceStack> ctx) {
         var dimId = IdentifierArgument.getId(ctx, "dim");
         var dimKey = ResourceKey.create(Registries.DIMENSION, dimId);
-        int x = IntegerArgumentType.getInteger(ctx, "x");
-        int z = IntegerArgumentType.getInteger(ctx, "z");
+        int x = IntegerArgument.getInteger(ctx, "x");
+        int z = IntegerArgument.getInteger(ctx, "z");
 
         var server = ctx.getSource().getServer();
         var level = server.getLevel(dimKey);

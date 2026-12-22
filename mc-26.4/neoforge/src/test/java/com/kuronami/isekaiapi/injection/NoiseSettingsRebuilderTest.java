@@ -97,7 +97,7 @@ class NoiseSettingsRebuilderTest {
     }
 
     @Test
-    void prependsComeFirstAppendsLastOriginalInTheMiddle() {
+    void prependsComeFirstAndAppendGoesBeforeTheTrailingBlock() {
         NoiseGeneratorSettings original = dummySettings();
         var rebuilt = NoiseSettingsRebuilder.rebuild(original,
                 List.of(surfaceRule(WorldgenInjection.AddSurfaceRule.Placement.PREPEND, Blocks.STONE),
@@ -111,12 +111,67 @@ class NoiseSettingsRebuilderTest {
         assertEquals(4, rules.size(), sequence.toString());
         assertTrue(rules.get(0).toString().contains("minecraft:stone"), rules.get(0).toString());
         assertTrue(rules.get(1).toString().contains("minecraft:dirt"), rules.get(1).toString());
-        // Element 2 is the original (dummy air) rule; element 3 is the append.
-        assertTrue(rules.get(3).toString().contains("minecraft:glass"), rules.get(3).toString());
+        // The dummy original is an unconditional air block: the append must go before it,
+        // otherwise air would swallow it.
+        assertTrue(rules.get(2).toString().contains("minecraft:glass"), rules.get(2).toString());
+        assertTrue(rules.get(3).toString().contains("minecraft:air"), rules.get(3).toString());
         // Untouched parts carry over.
         assertSame(original.noiseRouter(), rebuilt.noiseRouter());
         assertEquals(original.seaLevel(), rebuilt.seaLevel());
         assertEquals(original.defaultFluid(), rebuilt.defaultFluid());
+    }
+
+    @Test
+    void appendInsertsBeforeTrailingStone() {
+        MaterialRule original = MaterialRules.sequence(
+                MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false,
+                        net.minecraft.world.level.levelgen.placement.CaveSurface.FLOOR),
+                        MaterialRules.state(Blocks.DIRT.defaultBlockState())),
+                MaterialRules.state(Blocks.STONE.defaultBlockState()));
+        MaterialRule composed = NoiseSettingsRebuilder.composeSurface(original,
+                List.of(surfaceRule(WorldgenInjection.AddSurfaceRule.Placement.APPEND, Blocks.GOLD_BLOCK)));
+
+        var rules = encodeRule(composed).getAsJsonArray("sequence");
+        assertEquals(3, rules.size(), rules.toString());
+        assertTrue(rules.get(0).toString().contains("minecraft:dirt"), rules.get(0).toString());
+        assertTrue(rules.get(1).toString().contains("minecraft:gold_block"), rules.get(1).toString());
+        assertTrue(rules.get(2).toString().contains("minecraft:stone"), rules.get(2).toString());
+    }
+
+    @Test
+    void appendDescendsIntoATrailingSequence() {
+        MaterialRule original = MaterialRules.sequence(
+                MaterialRules.state(Blocks.DIRT.defaultBlockState()),
+                MaterialRules.sequence(
+                        MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false,
+                                net.minecraft.world.level.levelgen.placement.CaveSurface.FLOOR),
+                                MaterialRules.state(Blocks.GRAVEL.defaultBlockState())),
+                        MaterialRules.state(Blocks.STONE.defaultBlockState())));
+        MaterialRule composed = NoiseSettingsRebuilder.composeSurface(original,
+                List.of(surfaceRule(WorldgenInjection.AddSurfaceRule.Placement.APPEND, Blocks.GOLD_BLOCK)));
+
+        // The trailing sequence is descended into and spliced flat; sequence order is
+        // first-match-wins, so flattening a plain sequence is behaviour-preserving.
+        var rules = encodeRule(composed).getAsJsonArray("sequence");
+        assertEquals(4, rules.size(), rules.toString());
+        assertTrue(rules.get(0).toString().contains("minecraft:dirt"), rules.get(0).toString());
+        assertTrue(rules.get(1).toString().contains("minecraft:gravel"), rules.get(1).toString());
+        assertTrue(rules.get(2).toString().contains("minecraft:gold_block"), rules.get(2).toString());
+        assertTrue(rules.get(3).toString().contains("minecraft:stone"), rules.get(3).toString());
+    }
+
+    @Test
+    void appendStaysReachableAfterANonBlockTerminal() {
+        MaterialRule original = MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false,
+                net.minecraft.world.level.levelgen.placement.CaveSurface.FLOOR),
+                MaterialRules.state(Blocks.DIRT.defaultBlockState()));
+        MaterialRule composed = NoiseSettingsRebuilder.composeSurface(original,
+                List.of(surfaceRule(WorldgenInjection.AddSurfaceRule.Placement.APPEND, Blocks.GOLD_BLOCK)));
+
+        var rules = encodeRule(composed).getAsJsonArray("sequence");
+        assertEquals(2, rules.size(), rules.toString());
+        assertTrue(rules.get(0).toString().contains("minecraft:condition"), rules.get(0).toString());
+        assertTrue(rules.get(1).toString().contains("minecraft:gold_block"), rules.get(1).toString());
     }
 
     @Test

@@ -1,17 +1,23 @@
 package com.kuronami.isekaiapi.impl.injection;
 
+import com.kuronami.isekaiapi.IsekaiApi;
 import com.kuronami.isekaiapi.api.injection.WorldgenInjection;
+import com.kuronami.isekaiapi.surfacerule.VanillaNetherSurfaceRule;
+import com.kuronami.isekaiapi.surfacerule.VanillaOverworldSurfaceRule;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.material.MaterialRules;
+import net.minecraft.world.level.levelgen.material.rule.BlockRule;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Composes one dimension's surface-rule additions and noise-router wraps into
@@ -63,23 +69,98 @@ public final class NoiseSettingsRebuilder {
                 original.debugFunctions());
     }
 
-    /** Prepends in order, the original rule, then appends in order. */
+    /**
+     * Prepends in order, the original rule, then appends in order.
+     *
+     * <p>Appends are inserted <em>before</em> a trailing unconditional block rule of the
+     * original (26.4's overworld rule ends with {@code minecraft:stone}, which would swallow
+     * everything after it). A trailing {@link SequenceRule} is descended into. When the
+     * terminal block lives behind a rule that cannot be split (an opaque rule type), the
+     * append stays after it and a warning says it will never run.
+     */
     public static MaterialRule composeSurface(MaterialRule original,
                                                   List<WorldgenInjection.AddSurfaceRule> surfaceRules) {
         if (surfaceRules.isEmpty()) return original;
-        List<MaterialRule> sequence = new ArrayList<>(surfaceRules.size() + 1);
+        List<MaterialRule> prepends = new ArrayList<>();
+        List<MaterialRule> appends = new ArrayList<>();
         for (WorldgenInjection.AddSurfaceRule rule : surfaceRules) {
             if (rule.placement() == WorldgenInjection.AddSurfaceRule.Placement.PREPEND) {
-                sequence.add(rule.rule());
+                prepends.add(rule.rule());
+            } else {
+                appends.add(rule.rule());
             }
         }
-        sequence.add(original);
-        for (WorldgenInjection.AddSurfaceRule rule : surfaceRules) {
-            if (rule.placement() == WorldgenInjection.AddSurfaceRule.Placement.APPEND) {
-                sequence.add(rule.rule());
+        List<MaterialRule> base = new ArrayList<>();
+        if (!appends.isEmpty()) {
+            Optional<List<MaterialRule>> inserted = insertBeforeTerminalBlock(original, appends);
+            if (inserted.isPresent()) {
+                base.addAll(inserted.get());
+            } else {
+                if (endsWithUnconditionalBlock(original)) {
+                    IsekaiApi.LOGGER.warn(
+                            "[Isekai] add_surface_rule(append): the base material rule ends with an "
+                                    + "unconditional block that cannot be split, so the appended rule(s) "
+                                    + "will never run. Use a sequence-based base rule, or "
+                                    + "vanilla_overworld_surface with include_default_stone=false "
+                                    + "followed by your rule and a final stone block.");
+                }
+                base.add(original);
+                base.addAll(appends);
+            }
+        } else {
+            base.add(original);
+        }
+        if (prepends.isEmpty()) {
+            return MaterialRules.sequence(base);
+        }
+        List<MaterialRule> out = new ArrayList<>(prepends.size() + base.size());
+        out.addAll(prepends);
+        out.addAll(base);
+        return MaterialRules.sequence(out);
+    }
+
+    /**
+     * Rebuild {@code rule} as a flat entry list with {@code toInsert} placed immediately
+     * before its trailing unconditional {@link BlockRule}, descending through trailing
+     * {@link SequenceRule}s. Empty when the terminal rule is not a plain block rule.
+     */
+    private static Optional<List<MaterialRule>> insertBeforeTerminalBlock(MaterialRule rule,
+                                                                          List<MaterialRule> toInsert) {
+        if (rule instanceof BlockRule) {
+            List<MaterialRule> out = new ArrayList<>(toInsert.size() + 1);
+            out.addAll(toInsert);
+            out.add(rule);
+            return Optional.of(out);
+        }
+        if (rule instanceof SequenceRule sequence) {
+            List<MaterialRule> children = sequence.sequence();
+            if (children.isEmpty()) return Optional.empty();
+            Optional<List<MaterialRule>> replaced =
+                    insertBeforeTerminalBlock(children.getLast(), toInsert);
+            if (replaced.isPresent()) {
+                List<MaterialRule> out = new ArrayList<>(children.size() - 1 + replaced.get().size());
+                out.addAll(children.subList(0, children.size() - 1));
+                out.addAll(replaced.get());
+                return Optional.of(out);
             }
         }
-        return MaterialRules.sequence(sequence.toArray(new MaterialRule[0]));
+        return Optional.empty();
+    }
+
+    /** True when the rule's last evaluable branch is an unconditional block fill. */
+    private static boolean endsWithUnconditionalBlock(MaterialRule rule) {
+        if (rule instanceof BlockRule) {
+            return true;
+        }
+        if (rule instanceof SequenceRule sequence) {
+            List<MaterialRule> children = sequence.sequence();
+            return !children.isEmpty() && endsWithUnconditionalBlock(children.getLast());
+        }
+        // Rules whose tree always ends in a block fill but are opaque to this class.
+        if (rule instanceof VanillaOverworldSurfaceRule overworld) {
+            return overworld.includeDefaultStone();
+        }
+        return rule instanceof VanillaNetherSurfaceRule;
     }
 
     /** Combine a router field's current value with a wrapping function. */

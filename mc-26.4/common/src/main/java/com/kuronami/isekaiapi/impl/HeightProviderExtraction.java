@@ -41,9 +41,9 @@ final class HeightProviderExtraction {
      * Extract the {@link VerticalRange} from a PlacedFeature against the given build-height
      * bounds. Returns {@code null} when the feature has no {@link HeightRangePlacement}.
      */
-    static VerticalRange extractVerticalRange(PlacedFeature pf, int worldBottom, int worldTop) {
+    static VerticalRange extractVerticalRange(PlacedFeature pf, int worldBottom, int worldTop, int seaLevel) {
         HeightProvider hp = extractHeightProvider(pf);
-        return hp == null ? null : convertHeightProvider(hp, worldBottom, worldTop);
+        return hp == null ? null : convertHeightProvider(hp, worldBottom, worldTop, seaLevel);
     }
 
     /** Pull the {@link HeightProvider} out of a PlacedFeature's HeightRangePlacement, or null. */
@@ -65,38 +65,38 @@ final class HeightProviderExtraction {
      * {@link #FALLBACK_RANGE} — the feature isn't representable in this dim, but we
      * mustn't crash the scan over one bad entry.
      */
-    static VerticalRange convertHeightProvider(HeightProvider hp, int worldBottom, int worldTop) {
+    static VerticalRange convertHeightProvider(HeightProvider hp, int worldBottom, int worldTop, int seaLevel) {
         if (hp instanceof UniformHeight uh) {
             return safeRange(
-                    anchorToY(uh.minInclusive, worldBottom, worldTop),
-                    anchorToY(uh.maxInclusive, worldBottom, worldTop),
+                    anchorToY(uh.minInclusive, worldBottom, worldTop, seaLevel),
+                    anchorToY(uh.maxInclusive, worldBottom, worldTop, seaLevel),
                     HeightDistribution.UNIFORM);
         }
         if (hp instanceof TrapezoidHeight th) {
             return safeRange(
-                    anchorToY(th.minInclusive, worldBottom, worldTop),
-                    anchorToY(th.maxInclusive, worldBottom, worldTop),
+                    anchorToY(th.minInclusive, worldBottom, worldTop, seaLevel),
+                    anchorToY(th.maxInclusive, worldBottom, worldTop, seaLevel),
                     HeightDistribution.TRAPEZOID);
         }
         if (hp instanceof ConstantHeight ch) {
             // ConstantHeight is a single Y — represent as a degenerate range [y, y].
-            int y = anchorToY(ch.value, worldBottom, worldTop);
+            int y = anchorToY(ch.value, worldBottom, worldTop, seaLevel);
             return new VerticalRange(y, y, HeightDistribution.UNIFORM);
         }
         if (hp instanceof BiasedToBottomHeight bbh) {
             return safeRange(
-                    anchorToY(bbh.minInclusive, worldBottom, worldTop),
-                    anchorToY(bbh.maxInclusive, worldBottom, worldTop),
+                    anchorToY(bbh.minInclusive, worldBottom, worldTop, seaLevel),
+                    anchorToY(bbh.maxInclusive, worldBottom, worldTop, seaLevel),
                     HeightDistribution.BIASED_LOW);
         }
         if (hp instanceof VeryBiasedToBottomHeight vbbh) {
             return safeRange(
-                    anchorToY(vbbh.minInclusive, worldBottom, worldTop),
-                    anchorToY(vbbh.maxInclusive, worldBottom, worldTop),
+                    anchorToY(vbbh.minInclusive, worldBottom, worldTop, seaLevel),
+                    anchorToY(vbbh.maxInclusive, worldBottom, worldTop, seaLevel),
                     HeightDistribution.BIASED_LOW);
         }
         if (hp instanceof WeightedListHeight wlh) {
-            return weightedListEnvelope(wlh, worldBottom, worldTop);
+            return weightedListEnvelope(wlh, worldBottom, worldTop, seaLevel);
         }
         return FALLBACK_RANGE;
     }
@@ -119,13 +119,13 @@ final class HeightProviderExtraction {
      * <p>Per-piece distribution kinds may differ; the envelope reports
      * {@link HeightDistribution#UNIFORM} as a neutral default.
      */
-    private static VerticalRange weightedListEnvelope(WeightedListHeight wlh, int worldBottom, int worldTop) {
+    private static VerticalRange weightedListEnvelope(WeightedListHeight wlh, int worldBottom, int worldTop, int seaLevel) {
         var entries = wlh.distribution.unwrap();
         if (entries.isEmpty()) return FALLBACK_RANGE;
         int min = Integer.MAX_VALUE;
         int max = Integer.MIN_VALUE;
         for (var entry : entries) {
-            VerticalRange r = convertHeightProvider(entry.value(), worldBottom, worldTop);
+            VerticalRange r = convertHeightProvider(entry.value(), worldBottom, worldTop, seaLevel);
             if (r == FALLBACK_RANGE) continue;
             if (r.minY() < min) min = r.minY();
             if (r.maxY() > max) max = r.maxY();
@@ -136,14 +136,16 @@ final class HeightProviderExtraction {
 
     /**
      * Resolve a {@link VerticalAnchor} to a concrete Y, treating {@code worldTop} as
-     * inclusive (mirroring {@link VanillaRuleSnapshot#worldTop()}).
+     * inclusive (mirroring {@link VanillaRuleSnapshot#worldTop()}) and matching
+     * 26.4's {@link VerticalAnchor#resolveY(VerticalAnchor.Context)}:
+     * {@code RELATIVE_TO_SEA_LEVEL} is {@code seaLevel + offset}, not 0.
      */
-    static int anchorToY(VerticalAnchor anchor, int worldBottom, int worldTop) {
+    static int anchorToY(VerticalAnchor anchor, int worldBottom, int worldTop, int seaLevel) {
         return switch (anchor.type()) {
             case ABSOLUTE -> anchor.offset();
             case ABOVE_BOTTOM -> worldBottom + anchor.offset();
             case BELOW_TOP -> worldTop - anchor.offset();
-            case RELATIVE_TO_SEA_LEVEL -> 0;
+            case RELATIVE_TO_SEA_LEVEL -> seaLevel + anchor.offset();
         };
     }
 }

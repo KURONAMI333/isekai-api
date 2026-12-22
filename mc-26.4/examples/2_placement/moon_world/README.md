@@ -18,17 +18,18 @@ data/minecraft/worldgen/noise_settings/overworld.json — manual overlay with th
 ## Required overworld.json overlay snippet (the new bit)
 
 ```jsonc
-"surface_rule": {
+"material_rule": {
   "type": "minecraft:sequence",
   "sequence": [
     { "type": "isekai_api:worldshape_surface_top", "dimension": "minecraft:overworld" },
-    // ... the normal vanilla overworld surface rule sequence here ...
-    { "type": "isekai_api:worldshape_default_block", "dimension": "minecraft:overworld" }
+    { "type": "isekai_api:vanilla_overworld_surface", "include_default_stone": false },
+    { "type": "isekai_api:worldshape_default_block", "dimension": "minecraft:overworld" },
+    { "type": "minecraft:block", "result_state": "minecraft:stone" }
   ]
 }
 ```
 
-`worldshape_surface_top` comes first so it gets the top hit before vanilla can put grass/sand/snow. `worldshape_default_block` comes last so vanilla's surface band (grass + dirt + 1 stone) survives, and only the deep fill gets re-skinned.
+`worldshape_surface_top` comes first so it gets the top hit before vanilla can put grass/sand/snow. On 26.4 the vanilla rule ends with an unconditional stone fill, so `worldshape_default_block` goes **before** that fill: `include_default_stone: false` drops vanilla's, the override rule runs, and the final `minecraft:block` restores the stone fill. Vanilla's surface band (grass + dirt + 1 stone) still survives, and only the deep fill gets re-skinned.
 
 ## How `applies_to` shrinks with tags
 

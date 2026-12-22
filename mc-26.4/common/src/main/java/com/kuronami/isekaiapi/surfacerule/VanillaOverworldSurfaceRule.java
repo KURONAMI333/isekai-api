@@ -1,6 +1,8 @@
 package com.kuronami.isekaiapi.surfacerule;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
@@ -8,7 +10,7 @@ import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * A zero-field {@link MaterialRule} — {@code isekai_api:vanilla_overworld_surface} —
+ * A {@link MaterialRule} — {@code isekai_api:vanilla_overworld_surface} —
  * that emits the full vanilla overworld surface (grass/dirt/sand/badlands-bands/snow-caps/…)
  * reconstructed by {@link VanillaOverworldSurface}.
  *
@@ -17,27 +19,35 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <pre>{@code "material_rule": { "type": "isekai_api:vanilla_overworld_surface" } }</pre>
  *
- * <p>Or wrap it in a {@code minecraft:sequence} with {@code isekai_api:worldshape_surface_top}
- * (first) and {@code isekai_api:worldshape_default_block} (last) to layer per-biome overrides
- * from an active worldshape on top of the vanilla base:
+ * <p>The rule ends with an unconditional {@code minecraft:stone} fill, exactly like vanilla's
+ * own overworld material rule on 26.4. Anything sequenced <em>after</em> it is therefore
+ * unreachable. To layer per-biome overrides from an active worldshape, set
+ * {@code include_default_stone} to {@code false}, put the override rule next, and close the
+ * sequence with your own stone fill:
  *
  * <pre>{@code
  * "material_rule": { "type": "minecraft:sequence", "sequence": [
  *   { "type": "isekai_api:worldshape_surface_top",  "dimension": "<dim>" },
- *   { "type": "isekai_api:vanilla_overworld_surface" },
- *   { "type": "isekai_api:worldshape_default_block", "dimension": "<dim>" }
+ *   { "type": "isekai_api:vanilla_overworld_surface", "include_default_stone": false },
+ *   { "type": "isekai_api:worldshape_default_block", "dimension": "<dim>" },
+ *   { "type": "minecraft:block", "result_state": "minecraft:stone" }
  * ]}
  * }</pre>
  *
- * <p>The rule is a singleton (the tree is immutable and shared) and reads nothing from the
+ * <p>The rule is stateless (the tree is immutable and shared) and reads nothing from the
  * registry, so it is safe even inside a replaced {@code minecraft:overworld} — it can never
  * recurse into the very rule it is standing in for.
  */
 @ApiStatus.Internal
-public enum VanillaOverworldSurfaceRule implements MaterialRule {
-    INSTANCE;
+public record VanillaOverworldSurfaceRule(boolean includeDefaultStone) implements MaterialRule {
 
-    public static final MapCodec<VanillaOverworldSurfaceRule> CODEC = MapCodec.unit(INSTANCE);
+    /** The default form: vanilla tree including the trailing stone fill. */
+    public static final VanillaOverworldSurfaceRule INSTANCE = new VanillaOverworldSurfaceRule(true);
+
+    public static final MapCodec<VanillaOverworldSurfaceRule> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.BOOL.optionalFieldOf("include_default_stone", true)
+                    .forGetter(VanillaOverworldSurfaceRule::includeDefaultStone)
+    ).apply(i, VanillaOverworldSurfaceRule::new));
 
     @Override
     public MapCodec<? extends MaterialRule> codec() {
@@ -46,6 +56,13 @@ public enum VanillaOverworldSurfaceRule implements MaterialRule {
 
     @Override
     public RuleEvaluator compile(MaterialRuleContext context) {
-        return VanillaOverworldSurface.tree().compile(context);
+        return VanillaOverworldSurface.tree(includeDefaultStone).compile(context);
+    }
+
+    @Override
+    public String toString() {
+        return includeDefaultStone
+                ? "isekai_api:vanilla_overworld_surface"
+                : "isekai_api:vanilla_overworld_surface[include_default_stone=false]";
     }
 }

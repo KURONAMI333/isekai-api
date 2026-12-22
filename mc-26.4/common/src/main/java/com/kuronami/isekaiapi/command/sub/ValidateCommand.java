@@ -8,11 +8,12 @@ import com.kuronami.isekaiapi.validation.IsekaiValidator;
 import com.kuronami.isekaiapi.validation.WoodAuditFinding;
 import com.kuronami.isekaiapi.validation.WoodAuditReport;
 import com.kuronami.isekaiapi.validation.WoodAuditors;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -45,20 +46,21 @@ public final class ValidateCommand {
         return Commands.literal("validate")
                 .then(Commands.literal("dimension")
                         .then(Commands.argument("dimension", IdentifierArgument.id())
-                                .suggests((ctx, builder) -> SuggestionContext.suggestResource(
-                                        ctx.getSource().getServer().levelKeys().stream()
-                                                .map(ResourceKey::identifier),
-                                        builder))
+                                .suggests(((ServerOnlyCustomSuggestion) (server, ctx, builder) ->
+                                        SuggestionContext.suggestResource(
+                                                server.levelKeys().stream()
+                                                        .map(ResourceKey::identifier),
+                                                builder)).toBrigadier())
                                 .executes(ctx -> validateDimension(ctx.getSource(),
                                         IdentifierArgument.getId(ctx, "dimension")))))
                 .then(Commands.literal("biome")
-                        .then(Commands.argument("namespace", StringArgumentType.word())
+                        .then(Commands.argument("namespace", StringArgument.word())
                                 .executes(ctx -> validateBiome(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "namespace")))))
+                                        StringArgument.getString(ctx, "namespace")))))
                 .then(Commands.literal("injections")
                         .executes(ctx -> validateInjections(ctx.getSource())))
-                .then(Commands.argument("namespace", StringArgumentType.word()).executes(ctx -> {
-                    String ns = StringArgumentType.getString(ctx, "namespace");
+                .then(Commands.argument("namespace", StringArgument.word()).executes(ctx -> {
+                    String ns = StringArgument.getString(ctx, "namespace");
                     var rm = ctx.getSource().getServer().getResourceManager();
                     var result = IsekaiValidator.validateNamespace(ns, rm);
                     // Report what already succeeded first: a crash in the audit must not hide it.

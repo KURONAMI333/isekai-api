@@ -32,6 +32,7 @@ import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.server.packs.PackType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import org.jetbrains.annotations.ApiStatus;
@@ -100,9 +101,7 @@ public final class FabricIsekaiApi implements ModInitializer {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("isekai")
-                    .requires(src -> src.permissions().hasPermission(
-                            new net.minecraft.server.permissions.Permission.HasCommandLevel(
-                                    net.minecraft.server.permissions.PermissionLevel.GAMEMASTERS)))
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                     .then(VersionCommand.build())
                     .then(ReloadCommand.build())
                     .then(StatsCommand.build())

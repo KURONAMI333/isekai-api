@@ -8,8 +8,9 @@ import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -44,7 +45,22 @@ class VanillaOverworldSurfaceRuleTest {
                 .getOrThrow(msg -> new AssertionError("encode: " + msg));
         VanillaOverworldSurfaceRule dec = codec.parse(JsonOps.INSTANCE, enc)
                 .getOrThrow(msg -> new AssertionError("decode: " + msg));
-        assertSame(VanillaOverworldSurfaceRule.INSTANCE, dec);
+        assertEquals(VanillaOverworldSurfaceRule.INSTANCE, dec);
+        assertTrue(dec.includeDefaultStone());
+    }
+
+    @Test
+    void includeDefaultStoneFalseDecodesAndDefaultsToTrue() {
+        var codec = VanillaOverworldSurfaceRule.CODEC.codec();
+        VanillaOverworldSurfaceRule withoutStone = codec
+                .parse(JsonOps.INSTANCE, JsonParser.parseString("{\"include_default_stone\":false}"))
+                .getOrThrow(msg -> new AssertionError("decode: " + msg));
+        assertFalse(withoutStone.includeDefaultStone());
+
+        VanillaOverworldSurfaceRule defaulted = codec
+                .parse(JsonOps.INSTANCE, JsonParser.parseString("{}"))
+                .getOrThrow(msg -> new AssertionError("decode: " + msg));
+        assertTrue(defaulted.includeDefaultStone());
     }
 
     @Test

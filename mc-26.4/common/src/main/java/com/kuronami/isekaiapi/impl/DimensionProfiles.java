@@ -63,6 +63,8 @@ public final class DimensionProfiles {
             return Optional.empty();
         }
         DimensionType type = stem.type().value();
+        // 26.4 removed default_block from NoiseGeneratorSettings: the fill lives at the end of
+        // the material rule now, so the profile has no block to report.
         Optional<Block> defaultBlock = Optional.empty();
         Optional<Fluid> defaultFluid = Optional.empty();
         int seaLevel = DimensionProfile.UNKNOWN_SEA_LEVEL;

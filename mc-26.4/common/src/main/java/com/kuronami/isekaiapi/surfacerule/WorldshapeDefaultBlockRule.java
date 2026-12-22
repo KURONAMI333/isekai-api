@@ -20,19 +20,27 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code BlockOverrides.defaultBlock} entry for the current biome. Effectively re-skins
  * the bulk of the column with a chosen block per biome.
  *
- * <p>Place this LATE in the material-rule sequence (after surface_top but before vanilla
- * rules), so the surface band stays intact and only sub-surface stone gets remapped:
+ * <p>Place this after the surface band but <strong>before</strong> the tree's final
+ * unconditional block fill. On 26.4 both the vanilla overworld tree (ending in
+ * {@code minecraft:stone}) and the nether tree (ending in netherrack) always return a
+ * block, so a rule sequenced after them never runs. For the overworld, pair it with
+ * {@code vanilla_overworld_surface(include_default_stone=false)} and close the sequence
+ * with your own stone rule:
  *
  * <pre>{@code
  * "material_rule": {
  *   "type": "minecraft:sequence",
  *   "sequence": [
  *     { "type": "isekai_api:worldshape_surface_top", "dimension": "minecraft:overworld" },
- *     ... vanilla overworld surface rule ...,
- *     { "type": "isekai_api:worldshape_default_block", "dimension": "minecraft:overworld" }
+ *     { "type": "isekai_api:vanilla_overworld_surface", "include_default_stone": false },
+ *     { "type": "isekai_api:worldshape_default_block", "dimension": "minecraft:overworld" },
+ *     { "type": "minecraft:block", "result_state": "minecraft:stone" }
  *   ]
  * }
  * }</pre>
+ *
+ * <p>An {@code isekai_api:add_surface_rule} with {@code placement: append} performs that
+ * insertion itself when the base rule ends in a plain block rule (and warns when it cannot).
  *
  * <p>Use case: "in my moon dimension every stone block is moon regolith"; "in this island,
  * the stone underneath is sandstone".

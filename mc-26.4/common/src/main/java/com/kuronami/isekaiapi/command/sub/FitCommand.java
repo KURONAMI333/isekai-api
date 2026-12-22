@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -37,14 +38,14 @@ public final class FitCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("fit")
                 .then(Commands.argument("structure", IdentifierArgument.id())
-                        .suggests((ctx, builder) -> {
+                        .suggests(((ServerOnlyCustomSuggestion) (server, ctx, builder) -> {
                             ctx.getSource().holderLookups()
                                     .lookupOrThrow(Registries.STRUCTURE)
                                     .listElements()
                                     .forEach(holder -> holder.unwrapKey()
                                             .ifPresent(key -> builder.suggest(key.identifier().toString())));
                             return builder.buildFuture();
-                        })
+                        }).toBrigadier())
                         .executes(ctx -> fit(ctx, ctx.getSource().getPosition()))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> {

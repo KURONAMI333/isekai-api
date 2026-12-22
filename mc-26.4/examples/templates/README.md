@@ -54,6 +54,6 @@ Copy to `data/<ns>/dimension_type/<name>.json`.
 A `noise_settings` skeleton with the noise_router axes wired to vanilla's overworld defaults and a placeholder `final_density` slot. The intended workflow:
 
 1. Copy to `data/<ns>/worldgen/noise_settings/<name>.json` (or `data/minecraft/.../overworld.json` if overriding vanilla).
-2. Replace the `final_density` placeholder with your terrain expression — typically `{"type":"minecraft:upscale","x":{"mode":"interpolate_linear","cell_size":4},"y":{"mode":"interpolate_linear","cell_size":8},"z":{"mode":"interpolate_linear","cell_size":4},"input":{"type":"minecraft:blend_density","argument":{"type":"isekai_api:sloped_density", ...}}}`.
+2. Replace the `final_density` placeholder with your terrain expression — typically `{"type":"minecraft:upscale","x":{"mode":"interpolate_linear","cell_size":4},"y":{"mode":"interpolate_linear","cell_size":8},"z":{"mode":"interpolate_linear","cell_size":4},"input":{"type":"minecraft:blend_density","input":{"type":"isekai_api:sloped_density", ...}}}`.
 3. Replace the surface_rule's `strata` band list with your blocks.
 4. Set `aquifers_enabled:false` for ocean / island terrain to avoid perched-water waterfalls.

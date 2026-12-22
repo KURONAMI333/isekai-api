@@ -4,6 +4,33 @@ All notable changes to Isekai API follow this file. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/). Compatibility policy — how datapack
 and Java API stability are versioned — is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
+## [Unreleased]
+
+### Added
+
+- **Minecraft 26.4 support (NeoForge, Fabric)** in the `mc-26.4/` source cell. Its README lists
+  the 26.4 data-format differences.
+
+### Changed
+
+- **`DimensionProfile.defaultBlock()` is always empty on 26.4.** 26.4 removed `default_block`
+  from `NoiseGeneratorSettings` (the fill now lives at the end of the material rule), so the
+  profile has no block to report there.
+
+### Fixed
+
+- **26.4 overworld surface no longer leaves underground air.** `isekai_api:vanilla_overworld_surface`
+  now ends with the same unconditional stone fill as vanilla's overworld material rule. A new
+  `include_default_stone` field (default `true`) can drop it when layering other rules.
+- **`add_surface_rule` with `placement: append` stays reachable.** Appended rules are inserted
+  before a trailing unconditional block rule (descending into a trailing sequence) instead of
+  after it, where 26.4's terminal stone would swallow them. A warning is logged when the base
+  rule's terminal block is opaque and cannot be split.
+- **26.4 dedicated-server command registration.** Command arguments, suggestion providers and
+  permission checks now use 26.4's serializable wrappers (`StringArgument` / `IntegerArgument`,
+  `ServerOnlyCustomSuggestion`, `PermissionProviderCheck`); raw Brigadier lambdas failed the
+  command-tree serialization and stopped the server from starting.
+
 ## [3.1.1] — 2026-12-18
 
 ### Fixed

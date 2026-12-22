@@ -21,9 +21,9 @@ data/minecraft/worldgen/noise_settings/overworld.json   — overlay using band_d
     "x": { "mode": "interpolate_linear", "cell_size": 4 },
     "y": { "mode": "interpolate_linear", "cell_size": 8 },
     "z": { "mode": "interpolate_linear", "cell_size": 4 },
-    "argument": {
+    "input": {
       "type": "minecraft:blend_density",
-      "argument": {
+      "input": {
         "type": "isekai_api:band_density",
         "active_min_y": 40,
         "active_max_y": 200,

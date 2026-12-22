@@ -58,19 +58,21 @@ final class VanillaRuleScanner {
         // Inclusive top — Mojang's getMaxBuildHeight() returns exclusive, so subtract 1.
         int overworldBottom = VanillaRuleSnapshot.OVERWORLD_BOTTOM;
         int overworldTop = VanillaRuleSnapshot.OVERWORLD_TOP;
+        int overworldSeaLevel = 63;
         var overworldLevel = server.overworld();
         if (overworldLevel != null) {
             overworldBottom = overworldLevel.getMinY();
             overworldTop = overworldLevel.getMaxY() - 1;
+            overworldSeaLevel = overworldLevel.getSeaLevel();
         } else {
             IsekaiApi.LOGGER.debug("[Isekai] scan at pre-world lifecycle stage; using overworld defaults {}..{}",
                     overworldBottom, overworldTop);
         }
 
-        var placedScan = scanPlacedFeatures(server, overworldBottom, overworldTop);
+        var placedScan = scanPlacedFeatures(server, overworldBottom, overworldTop, overworldSeaLevel);
         var dimensionProfiles = DimensionProfiles.scan(server);
         var perDimRanges = scanPerDimensionRanges(server, overworldBottom, overworldTop,
-                dimensionProfiles);
+                overworldSeaLevel, dimensionProfiles);
         var structScan = scanStructures(server);
         var mobScan = scanMobSpawns(server);
         var biomeFeatureScan = scanBiomeFeatures(server);
@@ -109,7 +111,7 @@ final class VanillaRuleScanner {
      * {@code server.getAllLevels()} can be empty exactly when the remap needs this data.
      */
     private static Map<ResourceKey<Level>, Map<ResourceKey<PlacedFeature>, VerticalRange>> scanPerDimensionRanges(
-            MinecraftServer server, int overworldBottom, int overworldTop,
+            MinecraftServer server, int overworldBottom, int overworldTop, int overworldSeaLevel,
             Map<ResourceKey<Level>, DimensionProfile> profiles) {
         HolderLookup.RegistryLookup<PlacedFeature> lookup =
                 server.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
@@ -126,6 +128,8 @@ final class VanillaRuleScanner {
             DimensionProfile profile = entry.getValue();
             int bottom = profile.minY();
             int top = profile.maxY();
+            int seaLevel = profile.seaLevel() == DimensionProfile.UNKNOWN_SEA_LEVEL
+                    ? overworldSeaLevel : profile.seaLevel();
             if (bottom == overworldBottom && top == overworldTop) {
                 // Same bounds as overworld — every resolution is identical to the global list.
                 continue;
@@ -133,8 +137,9 @@ final class VanillaRuleScanner {
             Map<ResourceKey<PlacedFeature>, VerticalRange> dimMap = new HashMap<>();
             for (var e : hpByKey.entrySet()) {
                 VerticalRange global = HeightProviderExtraction.convertHeightProvider(
-                        e.getValue(), overworldBottom, overworldTop);
-                VerticalRange r = HeightProviderExtraction.convertHeightProvider(e.getValue(), bottom, top);
+                        e.getValue(), overworldBottom, overworldTop, overworldSeaLevel);
+                VerticalRange r = HeightProviderExtraction.convertHeightProvider(
+                        e.getValue(), bottom, top, seaLevel);
                 // Keep FALLBACK entries too: "not representable in this dimension" is exactly
                 // what the remap must know before it tries to re-inject the feature here.
                 if (!r.equals(global)) {
@@ -156,7 +161,7 @@ final class VanillaRuleScanner {
      * Walk PLACED_FEATURE; extract VerticalRange via the Access Transformer-exposed fields,
      * and build a reverse tag index in the same pass using {@code Holder.tags()}.
      */
-    private static PlacedScan scanPlacedFeatures(MinecraftServer server, int worldBottom, int worldTop) {
+    private static PlacedScan scanPlacedFeatures(MinecraftServer server, int worldBottom, int worldTop, int seaLevel) {
         HolderLookup.RegistryLookup<PlacedFeature> lookup =
                 server.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
         List<PlacedFeatureInfo> features = new ArrayList<>();
@@ -164,7 +169,7 @@ final class VanillaRuleScanner {
         lookup.listElements().forEach(ref -> {
             ResourceKey<PlacedFeature> key = ref.unwrapKey().orElseThrow();
             PlacedFeature pf = ref.value();
-            VerticalRange range = HeightProviderExtraction.extractVerticalRange(pf, worldBottom, worldTop);
+            VerticalRange range = HeightProviderExtraction.extractVerticalRange(pf, worldBottom, worldTop, seaLevel);
             PlacedFeatureInfo info = new PlacedFeatureInfo(
                     key, range != null ? range : HeightProviderExtraction.FALLBACK_RANGE, 1, Set.of());
             features.add(info);

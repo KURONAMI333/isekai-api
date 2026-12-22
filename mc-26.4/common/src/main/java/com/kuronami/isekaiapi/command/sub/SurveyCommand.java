@@ -6,7 +6,6 @@ import com.kuronami.isekaiapi.survey.BiomeSurveyRun;
 import com.kuronami.isekaiapi.survey.BlockSurvey;
 import com.kuronami.isekaiapi.survey.BlockSurveyRun;
 import com.kuronami.isekaiapi.survey.StructureSurvey;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -18,6 +17,8 @@ import java.util.function.Predicate;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -78,17 +79,17 @@ public final class SurveyCommand {
                 .then(blocks(context))
                 .then(biomes())
                 .then(Commands.argument("structure", IdentifierArgument.id())
-                        .suggests((ctx, builder) -> {
+                        .suggests(((ServerOnlyCustomSuggestion) (server, ctx, builder) -> {
                             ctx.getSource().holderLookups()
                                     .lookupOrThrow(Registries.STRUCTURE)
                                     .listElements()
                                     .forEach(holder -> holder.unwrapKey()
                                             .ifPresent(key -> builder.suggest(key.identifier().toString())));
                             return builder.buildFuture();
-                        })
+                        }).toBrigadier())
                         .executes(ctx -> survey(ctx, DEFAULT_RADIUS))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, MAX_RADIUS))
-                                .executes(ctx -> survey(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
+                        .then(Commands.argument("radius", IntegerArgument.integer(1, MAX_RADIUS))
+                                .executes(ctx -> survey(ctx, IntegerArgument.getInteger(ctx, "radius")))));
     }
 
     /**
@@ -106,23 +107,23 @@ public final class SurveyCommand {
         block.executes(ctx -> blocks(ctx, BlockSurvey.DEFAULT_RADIUS_CHUNKS, null, null));
 
         RequiredArgumentBuilder<CommandSourceStack, Integer> radius = Commands.argument("radius",
-                IntegerArgumentType.integer(1, BlockSurvey.MAX_RADIUS_CHUNKS));
-        radius.executes(ctx -> blocks(ctx, IntegerArgumentType.getInteger(ctx, "radius"), null, null));
+                IntegerArgument.integer(1, BlockSurvey.MAX_RADIUS_CHUNKS));
+        radius.executes(ctx -> blocks(ctx, IntegerArgument.getInteger(ctx, "radius"), null, null));
         radius.then(Commands.literal("biome")
                 .then(Commands.argument("biome",
                                 ResourceOrTagArgument.resourceOrTag(Registries.BIOME))
-                        .executes(ctx -> blocks(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        .executes(ctx -> blocks(ctx, IntegerArgument.getInteger(ctx, "radius"),
                                 null, biomeSet(ctx)))));
         radius.then(Commands.literal("center")
                 .then(Commands.argument("center", BlockPosArgument.blockPos())
-                        .executes(ctx -> blocks(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        .executes(ctx -> blocks(ctx, IntegerArgument.getInteger(ctx, "radius"),
                                 BlockPosArgument.getBlockPos(ctx, "center"), null))
                         .then(Commands.literal("biome")
                                 .then(Commands.argument("biome",
                                                 ResourceOrTagArgument.resourceOrTag(
                                                         Registries.BIOME))
                                         .executes(ctx -> blocks(ctx,
-                                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                                IntegerArgument.getInteger(ctx, "radius"),
                                                 BlockPosArgument.getBlockPos(ctx, "center"),
                                                 biomeSet(ctx)))))));
         block.then(radius);
@@ -142,25 +143,25 @@ public final class SurveyCommand {
      */
     private static LiteralArgumentBuilder<CommandSourceStack> biomes() {
         RequiredArgumentBuilder<CommandSourceStack, Integer> radius = Commands.argument("radius",
-                IntegerArgumentType.integer(BiomeSurvey.MIN_RADIUS_BLOCKS,
+                IntegerArgument.integer(BiomeSurvey.MIN_RADIUS_BLOCKS,
                         BiomeSurvey.MAX_RADIUS_BLOCKS));
-        radius.executes(ctx -> biomes(ctx, IntegerArgumentType.getInteger(ctx, "radius"), null, null));
+        radius.executes(ctx -> biomes(ctx, IntegerArgument.getInteger(ctx, "radius"), null, null));
 
         RequiredArgumentBuilder<CommandSourceStack, Integer> yAfterCenter =
-                Commands.argument("y", IntegerArgumentType.integer());
-        yAfterCenter.executes(ctx -> biomes(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                Commands.argument("y", IntegerArgument.integer());
+        yAfterCenter.executes(ctx -> biomes(ctx, IntegerArgument.getInteger(ctx, "radius"),
                 BlockPosArgument.getBlockPos(ctx, "center"),
-                IntegerArgumentType.getInteger(ctx, "y")));
+                IntegerArgument.getInteger(ctx, "y")));
         radius.then(Commands.literal("center")
                 .then(Commands.argument("center", BlockPosArgument.blockPos())
-                        .executes(ctx -> biomes(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        .executes(ctx -> biomes(ctx, IntegerArgument.getInteger(ctx, "radius"),
                                 BlockPosArgument.getBlockPos(ctx, "center"), null))
                         .then(Commands.literal("y").then(yAfterCenter))));
 
         RequiredArgumentBuilder<CommandSourceStack, Integer> yOnly =
-                Commands.argument("y", IntegerArgumentType.integer());
-        yOnly.executes(ctx -> biomes(ctx, IntegerArgumentType.getInteger(ctx, "radius"), null,
-                IntegerArgumentType.getInteger(ctx, "y")));
+                Commands.argument("y", IntegerArgument.integer());
+        yOnly.executes(ctx -> biomes(ctx, IntegerArgument.getInteger(ctx, "radius"), null,
+                IntegerArgument.getInteger(ctx, "y")));
         radius.then(Commands.literal("y").then(yOnly));
 
         return Commands.literal("biomes").then(radius);

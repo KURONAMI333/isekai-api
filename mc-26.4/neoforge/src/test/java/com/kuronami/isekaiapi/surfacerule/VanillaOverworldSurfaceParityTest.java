@@ -15,17 +15,23 @@ import net.minecraft.data.worldgen.material.VanillaMaterialRules;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.material.rule.BlockRule;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 /**
  * Cross-checks {@link VanillaOverworldSurface} against the vanilla 26.4 overworld material-rule
@@ -37,6 +43,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * ({@code result_state}). Equality means the copy reaches every biome, noise and block vanilla
  * reaches. A dropped section (for example the Sulfur Caves branches) shows up as a missing
  * reference.
+ *
+ * <p>A reference set cannot see a missing terminal fill (stone also appears in other
+ * branches), so the top-level sequence is checked structurally as well: the same rule kinds in
+ * the same order as vanilla, with the last entry an unconditional {@code minecraft:stone}
+ * block. That is exactly the rule 26.4's {@code createOverworldLike} ends with, and the reason
+ * a column below the surface no longer turned to air.
  */
 class VanillaOverworldSurfaceParityTest {
 
@@ -69,6 +81,49 @@ class VanillaOverworldSurfaceParityTest {
 
         assertEquals(references(vanilla), references(isekai),
                 "isekai_api:vanilla_overworld_surface diverges from the vanilla overworld material rules");
+
+        List<String> vanillaTypes = topLevelTypes(vanilla);
+        assertEquals(vanillaTypes, topLevelTypes(isekai),
+                "top-level rule sequence diverges from vanilla: " + vanillaTypes + " vs " + topLevelTypes(isekai));
+        assertEquals(vanillaTypes.subList(0, vanillaTypes.size() - 1),
+                topLevelTypes(encode(ops, MaterialRule.CODEC,
+                        VanillaOverworldSurface.buildTree(biomes, functions, false), "isekai-no-stone")),
+                "include_default_stone=false must equal the vanilla structure minus its terminal block");
+    }
+
+    @Test
+    void trailingRuleIsUnconditionalStone() {
+        var lookup = VanillaRegistries.createWorldLookup();
+        var biomes = lookup.lookupOrThrow(Registries.BIOME);
+        var functions = lookup.lookupOrThrow(Registries.DENSITY_FUNCTION);
+
+        List<MaterialRule> top = topLevel(VanillaOverworldSurface.buildTree(biomes, functions));
+        BlockRule last = assertInstanceOf(BlockRule.class, top.getLast(),
+                "the vanilla overworld tree must end with an unconditional block fill");
+        assertEquals(Blocks.STONE.defaultBlockState(), last.resultState(),
+                "the trailing fill must be minecraft:stone, as in OverworldMaterialRules.createOverworldLike");
+
+        List<MaterialRule> withoutStone =
+                topLevel(VanillaOverworldSurface.buildTree(biomes, functions, false));
+        assertInstanceOf(SequenceRule.class, withoutStone.getLast(),
+                "include_default_stone=false must drop the terminal block rule");
+    }
+
+    private static List<MaterialRule> topLevel(MaterialRule rule) {
+        SequenceRule sequence = assertInstanceOf(SequenceRule.class, rule,
+                "the overworld material rule must be a sequence, got " + rule.getClass());
+        return sequence.sequence();
+    }
+
+    /** The {@code type} of each entry of an encoded top-level sequence. */
+    private static List<String> topLevelTypes(JsonElement element) {
+        JsonObject object = element.getAsJsonObject();
+        assertEquals("minecraft:sequence", object.get("type").getAsString());
+        List<String> out = new ArrayList<>();
+        for (JsonElement child : object.getAsJsonArray("sequence")) {
+            out.add(child.getAsJsonObject().get("type").getAsString());
+        }
+        return out;
     }
 
     @SafeVarargs

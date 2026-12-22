@@ -50,23 +50,45 @@ public final class VanillaOverworldSurface {
      *  holders through the live biome registry, so the tree is built against the running
      *  server and rebuilt when a different server takes over this JVM. */
     private static MaterialRule TREE;
+    private static MaterialRule TREE_NO_DEFAULT_STONE;
     private static Object treeServer;
 
     /** @return the vanilla overworld surface-rule tree (cached, immutable). */
     public static MaterialRule tree() {
+        return tree(true);
+    }
+
+    /** @return the vanilla overworld surface-rule tree, optionally without its trailing stone fill. */
+    public static MaterialRule tree(boolean includeDefaultStone) {
         var server = IsekaiPlatforms.get().currentServer();
         synchronized (VanillaOverworldSurface.class) {
-            if (TREE == null || treeServer != server) {
-                TREE = buildTree(liveBiomes(), server == null ? null : server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION));
+            if (treeServer != server) {
+                TREE = null;
+                TREE_NO_DEFAULT_STONE = null;
                 treeServer = server;
             }
-            return TREE;
+            if (includeDefaultStone) {
+                if (TREE == null) {
+                    TREE = buildTree(liveBiomes(), server == null ? null : server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION), true);
+                }
+                return TREE;
+            }
+            if (TREE_NO_DEFAULT_STONE == null) {
+                TREE_NO_DEFAULT_STONE = buildTree(liveBiomes(), server == null ? null : server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION), false);
+            }
+            return TREE_NO_DEFAULT_STONE;
         }
     }
 
     /** Build the tree against fixed getters (unit tests pass a vanilla lookup). */
     static MaterialRule buildTree(HolderGetter<Biome> biomes, HolderGetter<DensityFunction> functions) {
-        return overworldLike(biomes, functions, true, false, true);
+        return buildTree(biomes, functions, true);
+    }
+
+    /** Build the tree with or without the trailing unconditional stone fill. */
+    static MaterialRule buildTree(HolderGetter<Biome> biomes, HolderGetter<DensityFunction> functions,
+                                  boolean includeDefaultStone) {
+        return overworldLike(biomes, functions, true, false, true, includeDefaultStone);
     }
 
     private static MaterialCondition isBiome(HolderGetter<Biome> biomes, ResourceKey<Biome>... keys) {
@@ -108,7 +130,7 @@ public final class VanillaOverworldSurface {
      * Faithful port of the vanilla 26.4 overworld material rules. Only symbol changes vs. vanilla:
      * the block-state constants are inlined via {@link #state(Block)} instead of static fields.
      */
-    private static MaterialRule overworldLike(HolderGetter<Biome> biomes, HolderGetter<DensityFunction> functions, boolean aboveGround, boolean bedrockRoof, boolean bedrockFloor) {
+    private static MaterialRule overworldLike(HolderGetter<Biome> biomes, HolderGetter<DensityFunction> functions, boolean aboveGround, boolean bedrockRoof, boolean bedrockFloor, boolean includeDefaultStone) {
         MaterialRule air = state(Blocks.AIR);
         MaterialRule bedrock = state(Blocks.BEDROCK);
         MaterialRule whiteTerracotta = state(Blocks.DYED_TERRACOTTA.white());
@@ -396,9 +418,17 @@ public final class VanillaOverworldSurface {
         builder.addAll(oreVeins(functions));
         MaterialRule aboveSurface = MaterialRules.ifTrue(MaterialRules.abovePreliminarySurface(), body);
         builder.add(aboveGround ? aboveSurface : body);
-        builder.add(MaterialRules.ifTrue(isBiome(biomes, Biomes.SULFUR_CAVES), sulfurCaveBands));
-        builder.add(MaterialRules.ifTrue(isBiome(biomes, Biomes.ICE_CAVES), iceCaveBands));
-        builder.add(MaterialRules.ifTrue(MaterialRules.verticalGradient("deepslate", VerticalAnchor.absolute(0), VerticalAnchor.absolute(8)), deepslate));
+        builder.add(MaterialRules.sequence(
+                MaterialRules.ifTrue(isBiome(biomes, Biomes.SULFUR_CAVES), sulfurCaveBands),
+                MaterialRules.ifTrue(isBiome(biomes, Biomes.ICE_CAVES), iceCaveBands),
+                MaterialRules.ifTrue(MaterialRules.verticalGradient("deepslate", VerticalAnchor.absolute(0), VerticalAnchor.absolute(8)), deepslate)
+        ));
+        // 26.4 moved the default-block fill out of NoiseGeneratorSettings and into the end of
+        // the material rule (OverworldMaterialRules.createOverworldLike ends with STONE).
+        // Without it, every solid position no branch claims stays air.
+        if (includeDefaultStone) {
+            builder.add(stone);
+        }
         return MaterialRules.sequence(builder.build().toArray(MaterialRule[]::new));
     }
 

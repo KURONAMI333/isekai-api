@@ -15,15 +15,18 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <pre>{@code "material_rule": { "type": "isekai_api:vanilla_nether_surface" } }</pre>
  *
- * <p>Or layer per-biome overrides from an active worldshape:
+ * <p>Or layer per-biome surface overrides from an active worldshape:
  *
  * <pre>{@code
  * "material_rule": { "type": "minecraft:sequence", "sequence": [
  *   { "type": "isekai_api:worldshape_surface_top",  "dimension": "minecraft:the_nether" },
- *   { "type": "isekai_api:vanilla_nether_surface" },
- *   { "type": "isekai_api:worldshape_default_block", "dimension": "minecraft:the_nether" }
+ *   { "type": "isekai_api:vanilla_nether_surface" }
  * ]}
  * }</pre>
+ *
+ * <p>This tree ends with an unconditional netherrack fill, like vanilla. A
+ * {@code worldshape_default_block} sequenced after it never runs; there is no
+ * "without the final fill" variant for the nether yet.
  *
  * <p>The rule is a singleton (the tree is immutable and shared) and reads nothing from the
  * registry, so it is safe even inside a replaced {@code minecraft:nether}.

@@ -14,6 +14,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -54,9 +55,7 @@ public final class IsekaiCommand {
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                  CommandBuildContext buildContext) {
         dispatcher.register(Commands.literal("isekai")
-                .requires(src -> src.permissions().hasPermission(
-                        new net.minecraft.server.permissions.Permission.HasCommandLevel(
-                                net.minecraft.server.permissions.PermissionLevel.GAMEMASTERS)))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(VersionCommand.build())
                 .then(ReloadCommand.build())
                 .then(StatsCommand.build())

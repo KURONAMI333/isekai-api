@@ -2,7 +2,6 @@
   "sea_level": 32,
   "disable_mob_generation": false,
   "legacy_random_source": true,
-  "default_block": "minecraft:netherrack",
   "default_fluid": {
     "id": "minecraft:lava",
     "properties": {

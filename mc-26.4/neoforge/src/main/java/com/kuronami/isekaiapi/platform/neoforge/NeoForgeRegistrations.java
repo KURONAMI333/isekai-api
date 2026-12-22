@@ -49,7 +49,7 @@ public final class NeoForgeRegistrations {
         /**
          * Registries as NeoForge creates them. 26.4's {@code DeferredRegister} no longer
          * exposes its {@code Registry} ({@code getRegistry}/{@code makeRegistry} are gone);
-         * the same object arrives on {@link RegisterEvent}, so it is captured there and the
+         * the same object arrives on {@link NewRegistryEvent}, so it is captured there and the
          * SPI suppliers resolve it lazily.
          */
         private final Map<ResourceKey<? extends Registry<?>>, Registry<?>> liveRegistries =

@@ -166,12 +166,12 @@ If you're **overriding** vanilla's `minecraft:normal` world_preset to customise 
 
 ### Per-biome surface block overrides
 
-Two `SurfaceRules.RuleSource` types let you re-skin per-biome blocks without writing surface rule trees by hand:
+Two `MaterialRule` types let you re-skin per-biome blocks without writing surface rule trees by hand:
 
 - **`isekai_api:worldshape_surface_top`** — overrides the top block of matched biomes (e.g. "in moon biomes, top with moon_regolith instead of grass") from the worldshape's `block_overrides.surface_top` map.
 - **`isekai_api:worldshape_default_block`** — overrides the default block (the stone-equivalent bulk fill) from `block_overrides.default_block`.
 
-Wire either rule into your dimension's `surface_rule` sequence — prepend `worldshape_surface_top` **bare and first** (it self-gates to the topmost surface block, so no `stone_depth` wrapper is needed) and put `worldshape_default_block` last, after the vanilla rules, so the surface band stays intact and only sub-surface stone gets remapped.
+Wire either rule into your dimension's `material_rule` sequence (named `surface_rule` before 26.4) — prepend `worldshape_surface_top` **bare and first** (it self-gates to the topmost surface block, so no `stone_depth` wrapper is needed). On 26.4 the vanilla rule ends with an unconditional stone fill, so `worldshape_default_block` cannot simply go last: place it **before** that fill so the surface band stays intact and only sub-surface stone gets remapped. When the base is `isekai_api:vanilla_overworld_surface`, write `{ "type": "isekai_api:vanilla_overworld_surface", "include_default_stone": false }`, then `worldshape_default_block`, then a final `{ "type": "minecraft:block", "result_state": "minecraft:stone" }`. An `isekai_api:add_surface_rule` with `placement: append` performs that insertion itself when the base rule ends in a plain block rule.
 
 A third rule, **`isekai_api:strata`**, takes an ordered list of `{block, thickness}` bands measured downward from the floor surface — collapses an N-layer nested `stone_depth` sequence (e.g. sand → sandstone → stone) into one flat list.
 
@@ -193,7 +193,7 @@ Beyond vanilla `count`/`in_square`/`rarity_filter`/etc.:
 - **`isekai_api:surface_relative`** / **`fluid_relative`** — anchor to the world surface or the water column top/bottom + offset.
 - **`isekai_api:in_block_context`** — gate placement on the surrounding block context (match a block/tag, optionally require air above, optionally exclude in fluid).
 - **`isekai_api:spatial_predicate`** — gate placement on any `SpatialPredicate` (Y range, slope, near block, near biome…).
-- **`isekai_api:scatter`** — jitter the input into N samples within a radius, optionally rejecting any sample within `min_spacing` blocks of an already-accepted one. Replaces `count + in_square` whenever you want clustered features that don't stack on each other.
+- **`isekai_api:scatter`** — jitter the input into N samples within a radius, optionally rejecting any sample within `min_spacing` blocks of an already-accepted one. Replaces `count + in_square` whenever you want clustered features that don't stack on each other. 26.4 validates a biome's placement range against `[-16, 31]` blocks (`Biome.java`), so a radius of 17 or more can fail biome loading when the feature is placed from biome JSON; the codec itself allows 1–32.
 - **`isekai_api:fluid_edge`** — accept positions within (or beyond) `max_distance` blocks of a fluid. Pure distance filter — use for placements that need a water-adjacent context without baking "shoreline" into the API. The optional `vertical_range` (`{"below": n, "above": n}`, default both 0) searches a band of heights instead of one level, so a tree anchored at sea level sees a pool surface several blocks higher.
 - **`isekai_api:slope_filter`** — accept positions whose local heightmap slope falls in `[min, max]`. 0 = flat, 1 ≈ 45°+ cliff.
 

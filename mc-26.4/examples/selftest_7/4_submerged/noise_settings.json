@@ -2,7 +2,6 @@
   "sea_level": 200,
   "disable_mob_generation": false,
   "legacy_random_source": false,
-  "default_block": "minecraft:stone",
   "default_fluid": {
     "id": "minecraft:water",
     "properties": {

@@ -19,9 +19,11 @@ import java.util.Optional;
  * makes a worldshape's {@code playable_range} mean the same thing in every dimension.
  *
  * <p>Instances are immutable and reflect the datapack that was loaded when the snapshot was
- * scanned. {@link #seaLevel()}, {@link #defaultBlock()} and {@link #defaultFluid()} are
- * empty/undefined when the dimension does not use a {@code NoiseBasedChunkGenerator}
- * (superflat, custom generators).
+ * scanned. {@link #seaLevel()} and {@link #defaultFluid()} are empty/undefined when the
+ * dimension does not use a {@code NoiseBasedChunkGenerator} (superflat, custom generators).
+ * {@link #defaultBlock()} is always {@link Optional#empty()} on 26.4: the version removed
+ * {@code default_block} from {@code NoiseGeneratorSettings} and moved the stone fill into
+ * the material rule.
  *
  * @param dimension            the level this profile describes
  * @param minY                 inclusive bottom build height
@@ -39,7 +41,8 @@ import java.util.Optional;
  * @param hasRaids             {@code true} when raids can start
  * @param seaLevel             the generator's sea level, or {@link Integer#MIN_VALUE} when unknown
  * @param dimensionType        the {@code dimension_type} this level stem uses
- * @param defaultBlock         the generator's default fill block, if it has one
+ * @param defaultBlock         the generator's default fill block. Always empty on 26.4
+ *                             (removed from {@code NoiseGeneratorSettings})
  * @param defaultFluid         the generator's default fluid, if it has one
  * @since 3.0.0
  */
