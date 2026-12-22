@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Isekai example: underground-only worldshape (overworld y=-64..40, inverted ores so deepslate ores rise)",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Isekai example: per-category mob spawn \u2014 passive creatures +50%, hostile monsters -75% in plains",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

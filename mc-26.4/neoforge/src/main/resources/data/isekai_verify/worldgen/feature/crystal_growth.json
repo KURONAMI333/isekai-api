@@ -1,0 +1,22 @@
+{
+  "type": "isekai_api:cluster",
+  "block": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "minecraft:amethyst_block",
+        "weight": 3
+      },
+      {
+        "data": "minecraft:budding_amethyst",
+        "weight": 1
+      }
+    ]
+  },
+  "size": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 15,
+    "max_inclusive": 35
+  },
+  "can_replace_solid": false
+}

@@ -1,0 +1,88 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.fabricmc.fabric-loom'
+}
+
+base {
+    archivesName = mod_id
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // 26.x is unobfuscated: no mappings block. Loader/API go through implementation.
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+}
+
+loom {
+    def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
+    if (aw.exists()) {
+        accessWidenerPath.set(aw)
+    }
+    mixin {
+        defaultRefmapName.set('isekai.refmap.json')
+    }
+    runs {
+        client {
+            client()
+            setConfigName('Fabric Client')
+            ideConfigGenerated(true)
+            runDir('runs/client')
+        }
+        server {
+            server()
+            setConfigName('Fabric Server')
+            ideConfigGenerated(true)
+            runDir('runs/server')
+        }
+    }
+}
+
+// Keep verification fixtures out of the shipped jar (mirrors the NeoForge cell's
+// testPayloadExcludes). remapJar remaps the jar task's archive, so filtering the
+// jar task is sufficient to keep the published artifact clean. The dev fixtures
+// themselves live in the NeoForge cell (its GameTests consume them) and the
+// cosmos overworld override in dev-datapacks/ — common carries shipped content
+// only, so :fabric:runServer sees a vanilla overworld.
+def testPayloadExcludes = { CopySpec spec ->
+    spec.exclude 'com/kuronami/isekaiapi/gametest/**'
+    spec.exclude 'data/isekai_api/structure/**'
+    spec.exclude 'data/isekai_verify/**'
+    spec.exclude 'data/isekai_api_test/**'
+    spec.exclude 'data/minecraft/worldgen/noise_settings/overworld.json'
+    spec.exclude 'data/minecraft/worldgen/world_preset/normal.json'
+    // The wood-set example pack and its one class (see the NeoForge cell).
+    spec.exclude 'example_species/**'
+    spec.exclude 'com/kuronami/isekaiapi/examples/**'
+}
+tasks.named('jar', Jar) { testPayloadExcludes(it) }
+tasks.named('sourcesJar', Jar) { testPayloadExcludes(it) }
+
+// Scope javadoc (and thus the javadoc jar) to api/ only, mirroring the NeoForge
+// cell: the Fabric adapter classes reference loader APIs the doc classpath does
+// not carry.
+tasks.named('javadoc', Javadoc) {
+    source = sourceSets.main.allJava.matching {
+        include 'com/kuronami/isekaiapi/api/**'
+    }
+    source(fileTree(rootProject.file('common/src/main/java').absolutePath) {
+        include 'com/kuronami/isekaiapi/api/**'
+    })
+    options.encoding = 'UTF-8'
+    // '-reference' too: api/package-info links WoodSet, which references Minecraft
+    // types the Fabric doc classpath does not carry (the NeoForge cell resolves them).
+    options.addStringOption('Xdoclint:all,-missing,-reference', '-quiet')
+}
+
+// The published artifact name distinguishes the loader cell:
+// isekai_api-<version>+fabric-<minecraft>.jar
+// Non-obfuscated 26.2 Loom (1.16.3) has no remapJar task: there is no
+// intermediary mapping to remap from, so the plain jar task produces the
+// shipped artifact. Name it directly here.
+tasks.named('jar', Jar) {
+    archiveFileName.set("${mod_id}-${mod_version}+fabric-${minecraft_version}.jar")
+}
+
+jar {
+    from(rootProject.file('LICENSE'))
+}

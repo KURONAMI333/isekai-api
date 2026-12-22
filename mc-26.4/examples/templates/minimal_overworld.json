@@ -1,0 +1,42 @@
+// Minimal overworld replacement — copy to data/minecraft/worldgen/noise_settings/overworld.json
+//
+// Replacing the overworld's noise_settings requires a FULL document (the registry overrides
+// whole entries, not fields), but "full" need not mean copying vanilla's ~2500 lines. Every
+// router axis here is a one-line reference or a neutral zero, the terrain shape is the
+// isekai_api hook (override data/isekai_api/worldgen/density_function/hook/final_density.json
+// in your datapack to reshape it), and the surface is the one-line vanilla delegate.
+//
+// This template omits the aquifers object (the codec default applies), so it pairs with a
+// spatial biome_source (isekai_api:rule / climate_zones) or a fixed biome: temperature/
+// vegetation are zeroed, so vanilla multi_noise biome selection would collapse to one biome.
+// Want vanilla climate biomes + water? Inline vanilla's temperature/vegetation router axes
+// and aquifers object (see noise_settings_skeleton.json) — they have no standalone
+// density_function files to reference.
+{
+  "sea_level": 63,
+  "disable_mob_generation": false,
+  "legacy_random_source": false,
+  "default_block": "minecraft:stone",
+  "default_fluid": {
+    "id": "minecraft:water",
+    "properties": {
+      "level": "0"
+    }
+  },
+  "noise": {
+    "min_y": -64,
+    "height": 384
+  },
+  "spawn_target": [],
+  "material_rule": { "type": "isekai_api:vanilla_overworld_surface" },
+  "noise_router": {
+    "temperature": "minecraft:zero",
+    "vegetation": "minecraft:zero",
+    "continents": "minecraft:overworld/continents",
+    "erosion": "minecraft:overworld/erosion",
+    "depth": "minecraft:overworld/depth",
+    "ridges": "minecraft:overworld/ridges",
+    "chunk_surface_level": "minecraft:overworld/chunk_surface_level",
+    "final_density": "isekai_api:hook/final_density"
+  }
+}

@@ -1,0 +1,13 @@
+plugins {
+    // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
+    id 'net.neoforged.moddev' version '2.0.150' apply false
+    // MC 26.x ships unobfuscated; this Loom generation resolves 26.1.2 - 26.4.
+    id 'net.fabricmc.fabric-loom' version '1.20.1' apply false
+}
+
+// Single source of truth for the published coordinates: every subproject shares
+// the root gradle.properties mod_version / mod_group_id.
+subprojects {
+    group = rootProject.property('mod_group_id')
+    version = rootProject.property('mod_version')
+}

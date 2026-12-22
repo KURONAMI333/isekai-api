@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Isekai example: layered overworld (skyland y=120..200 on top of normal terrain y=-64..70 with a 4-block blend at the seam)",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

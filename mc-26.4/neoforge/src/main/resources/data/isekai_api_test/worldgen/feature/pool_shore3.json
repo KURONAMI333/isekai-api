@@ -1,0 +1,11 @@
+{
+  "type": "isekai_api:pool",
+  "fluid": "minecraft:water",
+  "rim_block": {
+    "type": "minecraft:simple",
+    "state": "minecraft:sand"
+  },
+  "xz_radius": 4,
+  "depth": 2,
+  "shore_width": 3
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:squeeze",
+  "input": {
+    "type": "minecraft:mul",
+    "left": 0.64,
+    "right": {
+      "type": "minecraft:upscale",
+      "x": { "mode": "interpolate_linear", "cell_size": 4 },
+      "y": { "mode": "interpolate_linear", "cell_size": 8 },
+      "z": { "mode": "interpolate_linear", "cell_size": 4 },
+      "input": {
+        "type": "minecraft:blend_density",
+        "input": "minecraft:overworld/sloped_cheese"
+      }
+    }
+  }
+}

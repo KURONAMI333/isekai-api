@@ -1,0 +1,56 @@
+{
+  "dimension": "minecraft:overworld",
+  "layers": [
+    {
+      "y_range": {
+        "min_y": -64,
+        "max_y": 120,
+        "distribution": "uniform"
+      },
+      "descriptor": {
+        "dimension": "minecraft:overworld",
+        "playable_range": {
+          "min_y": -64,
+          "max_y": 120,
+          "distribution": "uniform"
+        },
+        "surface_anchor": { "type": "isekai_api:world_surface" },
+        "ore_strategy":      { "type": "isekai_api:linear" },
+        "structure_strategy":{ "type": "isekai_api:identity" },
+        "mob_spawn_strategy":{ "type": "isekai_api:linear" },
+        "default_structure_predicate": {
+          "type": "isekai_api:y_in_range", "min": -64, "max": 120
+        }
+      },
+      "transition": { "type": "isekai_api:blend", "blend_height": 8 }
+    },
+    {
+      "y_range": {
+        "min_y": 120,
+        "max_y": 200,
+        "distribution": "uniform"
+      },
+      "descriptor": {
+        "dimension": "minecraft:overworld",
+        "playable_range": {
+          "min_y": 120,
+          "max_y": 200,
+          "distribution": "uniform"
+        },
+        "surface_anchor": { "type": "isekai_api:fixed_y", "y": 160 },
+        "ore_strategy":      { "type": "isekai_api:linear" },
+        "structure_strategy":{ "type": "isekai_api:count_scale", "factor": 0.4 },
+        "mob_spawn_strategy":{ "type": "isekai_api:count_scale", "factor": 0.4 },
+        "default_structure_predicate": {
+          "type": "isekai_api:and",
+          "all": [
+            { "type": "isekai_api:y_in_range", "min": 120, "max": 200 },
+            { "type": "isekai_api:solid_floor", "min_clearance": 4 }
+          ]
+        },
+        "priority": 120
+      },
+      "transition": { "type": "isekai_api:hard" }
+    }
+  ]
+}
